@@ -22,6 +22,16 @@ class User(Base):
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.user, server_default="user")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    # Account lockout fields per D-08
+    failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    locked_until = mapped_column(DateTime, nullable=True)
+    # Profile fields per D-12
+    bio: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Stat cache fields for performance optimization
+    capsules_created: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    capsules_unlocked: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    capsules_collected: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Timestamps
     created_at = mapped_column(DateTime, server_default=func.now())
     updated_at = mapped_column(DateTime, onupdate=func.now(), nullable=True)
 

@@ -1,17 +1,31 @@
 """Authentication endpoints for registration and login."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.user import User, UserRole
-from app.schemas.auth import SMSCodeRequest, TokenPair, UserCreateEmail, UserCreatePhone, UserLogin
+from app.schemas.auth import (
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    SMSCodeRequest,
+    TokenPair,
+    UserCreateEmail,
+    UserCreatePhone,
+    UserLogin,
+)
 from app.schemas.user import ErrorResponse, UserResponse
 from app.services.auth import (
+    blacklist_token,
+    check_account_locked,
+    create_password_reset_token,
     create_token_pair,
     decode_token,
+    handle_failed_login,
+    handle_successful_login,
     hash_password,
+    is_token_blacklisted,
     validate_password_strength,
     verify_password,
 )
@@ -176,7 +190,7 @@ async def request_sms_code(
     response_model=UserResponse,
     responses={
         401: {"model": ErrorResponse, "description": "Invalid credentials"},
-        403: {"model": ErrorResponse, "description": "Account deactivated"},
+        403: {"model": ErrorResponse, "description": "Account deactivated or locked"},
     },
 )
 async def login(
@@ -201,7 +215,9 @@ async def login(
         password_hash = user.password_hash if user else dummy_hash
 
         if not user or not verify_password(body.password, password_hash):
-            # TODO: D-08 account lockout check
+            # Handle failed login for account lockout (D-08)
+            if user:
+                await handle_failed_login(user, db)
             raise HTTPException(
                 status_code=401,
                 detail=ErrorResponse(
@@ -244,6 +260,9 @@ async def login(
         password_hash = user.password_hash if user else dummy_hash
 
         if not user or not password_hash or not verify_password(body.password, password_hash):
+            # Handle failed login for account lockout (D-08)
+            if user:
+                await handle_failed_login(user, db)
             raise HTTPException(
                 status_code=401,
                 detail=ErrorResponse(
@@ -261,6 +280,16 @@ async def login(
             ).model_dump(),
         )
 
+    # Check if account is locked (D-08)
+    if await check_account_locked(user):
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Account locked. Try again in 15 minutes",
+                code="ACCOUNT_LOCKED",
+            ).model_dump(),
+        )
+
     # Check if account is active
     if not user.is_active:
         raise HTTPException(
@@ -271,10 +300,246 @@ async def login(
             ).model_dump(),
         )
 
+    # Handle successful login - reset lockout counter (D-08)
+    await handle_successful_login(user, db)
+
     # Create token pair and set cookies
     token_pair = create_token_pair(user.id)
     _set_cookies(response, token_pair)
     return UserResponse.model_validate(user)
+
+
+@router.post(
+    "/refresh",
+    responses={
+        200: {"description": "Tokens refreshed"},
+        401: {"model": ErrorResponse, "description": "Invalid or revoked token"},
+    },
+)
+async def refresh_tokens(
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    refresh_token: str | None = Cookie(None),
+) -> dict:
+    """
+    Refresh access and refresh tokens.
+    Per D-07: Token rotation - blacklist old refresh token on each refresh.
+    """
+    if not refresh_token:
+        raise HTTPException(
+            status_code=401,
+            detail=ErrorResponse(
+                detail="No refresh token",
+                code="NO_REFRESH_TOKEN",
+            ).model_dump(),
+        )
+
+    # Decode and validate token
+    payload = decode_token(refresh_token)
+    if not payload:
+        raise HTTPException(
+            status_code=401,
+            detail=ErrorResponse(
+                detail="Invalid refresh token",
+                code="INVALID_TOKEN",
+            ).model_dump(),
+        )
+
+    # Verify token type
+    if payload.get("type") != "refresh":
+        raise HTTPException(
+            status_code=401,
+            detail=ErrorResponse(
+                detail="Invalid token type",
+                code="INVALID_TOKEN_TYPE",
+            ).model_dump(),
+        )
+
+    # Check if token is blacklisted (D-09)
+    jti = payload.get("jti")
+    if jti and is_token_blacklisted(jti):
+        raise HTTPException(
+            status_code=401,
+            detail=ErrorResponse(
+                detail="Token revoked",
+                code="TOKEN_REVOKED",
+            ).model_dump(),
+        )
+
+    # Blacklist the old refresh token (D-07: rotation)
+    if jti:
+        blacklist_token(jti)
+
+    # Get user
+    user_id = payload.get("sub")
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail=ErrorResponse(
+                detail="Invalid token payload",
+                code="INVALID_TOKEN",
+            ).model_dump(),
+        )
+
+    user = await db.get(User, int(user_id))
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail=ErrorResponse(
+                detail="User not found or inactive",
+                code="USER_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    # Check if account is locked
+    if await check_account_locked(user):
+        raise HTTPException(
+            status_code=401,
+            detail=ErrorResponse(
+                detail="Account locked",
+                code="ACCOUNT_LOCKED",
+            ).model_dump(),
+        )
+
+    # Create new token pair and set cookies
+    token_pair = create_token_pair(user.id)
+    _set_cookies(response, token_pair)
+    return {"detail": "Tokens refreshed", "code": "TOKENS_REFRESHED"}
+
+
+@router.post(
+    "/logout",
+    responses={
+        200: {"description": "Logged out"},
+    },
+)
+async def logout(
+    response: Response,
+    refresh_token: str | None = Cookie(None),
+) -> dict:
+    """
+    Logout user by blacklisting refresh token and clearing cookies.
+    Per D-05, D-09.
+    """
+    # Decode and blacklist refresh token if present
+    if refresh_token:
+        payload = decode_token(refresh_token)
+        if payload and payload.get("jti"):
+            blacklist_token(payload["jti"])
+
+    # Clear auth cookies
+    response.delete_cookie("access_token")
+    response.delete_cookie("refresh_token")
+
+    return {"detail": "Logged out", "code": "LOGGED_OUT"}
+
+
+@router.post(
+    "/password-reset/request",
+    responses={
+        200: {"description": "Reset email sent"},
+    },
+)
+async def password_reset_request(
+    body: PasswordResetRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """
+    Request password reset via email.
+    Per D-11: Send reset link with 5-minute JWT token.
+    """
+    # Query user by email
+    result = await db.execute(select(User).where(User.email == body.email))
+    user = result.scalar_one_or_none()
+
+    # Always return same response regardless of whether email exists
+    # This prevents user enumeration (security)
+    if user:
+        # Create password reset token
+        reset_token = create_password_reset_token(user.id)
+        # TODO: Send actual email with reset link containing token in production
+        # For development, we just log it
+        print(f"[DEV] Password reset token for {body.email}: {reset_token}")
+
+    return {
+        "detail": "If the email is registered, a reset link will be sent",
+        "code": "RESET_EMAIL_SENT",
+    }
+
+
+@router.post(
+    "/password-reset/confirm",
+    responses={
+        200: {"description": "Password reset successfully"},
+        400: {"model": ErrorResponse, "description": "Invalid or expired token"},
+        422: {"model": ErrorResponse, "description": "Weak password"},
+    },
+)
+async def password_reset_confirm(
+    body: PasswordResetConfirm,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """
+    Confirm password reset with token and new password.
+    Per D-11: Token valid for 5 minutes.
+    """
+    # Validate password strength per D-03
+    if not validate_password_strength(body.new_password):
+        raise HTTPException(
+            status_code=422,
+            detail=ErrorResponse(
+                detail="Password must be at least 8 characters with both letters and digits",
+                code="WEAK_PASSWORD",
+            ).model_dump(),
+        )
+
+    # Decode and validate token
+    payload = decode_token(body.token)
+    if not payload:
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                detail="Invalid or expired reset token",
+                code="INVALID_RESET_TOKEN",
+            ).model_dump(),
+        )
+
+    # Verify token type
+    if payload.get("type") != "password_reset":
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                detail="Invalid token type",
+                code="INVALID_RESET_TOKEN",
+            ).model_dump(),
+        )
+
+    # Get user
+    user_id = payload.get("sub")
+    if not user_id:
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                detail="Invalid token payload",
+                code="INVALID_RESET_TOKEN",
+            ).model_dump(),
+        )
+
+    user = await db.get(User, int(user_id))
+    if not user:
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                detail="User not found",
+                code="INVALID_RESET_TOKEN",
+            ).model_dump(),
+        )
+
+    # Update password
+    user.password_hash = hash_password(body.new_password)
+    await db.commit()
+
+    return {"detail": "Password reset successfully", "code": "PASSWORD_RESET"}
 
 
 def _set_cookies(response: Response, token_pair: TokenPair) -> None:
@@ -292,7 +557,8 @@ def _set_cookies(response: Response, token_pair: TokenPair) -> None:
         max_age=3600,  # 1 hour per D-06
     )
 
-    # Set refresh token cookie with restricted path
+    # Set refresh token cookie with path restricted to auth endpoints
+    # Path allows both /refresh and /logout to access the token
     response.set_cookie(
         key="refresh_token",
         value=token_pair.refresh_token,
@@ -300,5 +566,5 @@ def _set_cookies(response: Response, token_pair: TokenPair) -> None:
         secure=False,
         samesite="lax",
         max_age=30 * 24 * 3600,  # 30 days per D-06
-        path="/api/v1/auth/refresh",
+        path="/api/v1/auth",
     )

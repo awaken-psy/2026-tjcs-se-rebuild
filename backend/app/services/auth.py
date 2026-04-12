@@ -5,12 +5,27 @@ from uuid import uuid4
 
 from jose import JWTError, ExpiredSignatureError, jwt
 from passlib.context import CryptContext
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.schemas.auth import TokenPair
 
 # Password hashing context
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Token blacklist for logout (in-memory for dev, D-09)
+# In production, this should be Redis or database-backed
+_token_blacklist: set[str] = set()
+
+
+def blacklist_token(jti: str) -> None:
+    """Add token jti to blacklist."""
+    _token_blacklist.add(jti)
+
+
+def is_token_blacklisted(jti: str) -> bool:
+    """Check if token jti is blacklisted."""
+    return jti in _token_blacklist
 
 
 def hash_password(password: str) -> str:
@@ -115,3 +130,60 @@ def decode_token(token: str) -> dict | None:
         return payload
     except (JWTError, ExpiredSignatureError):
         return None
+
+
+def create_password_reset_token(user_id: int) -> str:
+    """
+    Create a password reset token.
+    Per D-11: Valid for 5 minutes.
+    """
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(minutes=5)  # D-11: 5 minutes
+    jti = str(uuid4())
+
+    payload = {
+        "sub": str(user_id),
+        "exp": expire,
+        "iat": now,
+        "jti": jti,
+        "type": "password_reset",
+    }
+
+    return jwt.encode(
+        payload,
+        settings.JWT_SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+
+
+async def check_account_locked(user) -> bool:
+    """
+    Check if account is locked due to failed login attempts.
+    Per D-08: Account locked for 15 minutes after 5 failures.
+    """
+    now = datetime.utcnow()
+    if user.locked_until and user.locked_until > now:
+        return True
+    # If lockout expired, reset counter
+    if user.locked_until and user.locked_until <= now:
+        user.failed_login_attempts = 0
+        user.locked_until = None
+    return False
+
+
+async def handle_failed_login(user, db: AsyncSession) -> None:
+    """
+    Handle failed login attempt.
+    Per D-08: Lock account after 5 failures for 15 minutes.
+    """
+    user.failed_login_attempts += 1
+    if user.failed_login_attempts >= 5:  # D-08
+        user.locked_until = datetime.utcnow() + timedelta(minutes=15)
+    await db.commit()
+
+
+async def handle_successful_login(user, db: AsyncSession) -> None:
+    """Reset failed login attempts on successful login."""
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    await db.commit()

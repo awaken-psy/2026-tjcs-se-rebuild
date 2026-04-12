@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import ErrorResponse
-from app.services.auth import decode_token
+from app.services.auth import check_account_locked, decode_token
 
 
 async def get_current_user(
@@ -49,6 +49,13 @@ async def get_current_user(
         raise HTTPException(
             status_code=401,
             detail="User not found or inactive",
+        )
+
+    # Check if account is locked (D-08)
+    if await check_account_locked(user):
+        raise HTTPException(
+            status_code=401,
+            detail="Account locked",
         )
 
     return user

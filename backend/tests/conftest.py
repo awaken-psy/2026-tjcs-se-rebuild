@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from app.database import engine
 from app.main import app
+from app.services.auth import _token_blacklist
 from app.services.sms import _sms_service_instance
 
 # Set Windows event loop policy for asyncio + asyncpg compatibility
@@ -25,6 +26,9 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
     # Reset SMS service codes for clean state
     if _sms_service_instance is not None:
         _sms_service_instance._codes.clear()
+
+    # Reset token blacklist for clean state
+    _token_blacklist.clear()
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
