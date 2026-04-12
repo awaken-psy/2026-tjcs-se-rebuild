@@ -24,5 +24,18 @@ class Settings(BaseSettings):
     APP_NAME: str = "Time Capsule API"
     APP_VERSION: str = "1.0.0"
 
+    # JWT Configuration
+    JWT_SECRET_KEY: str = "change-me-jwt-secret-in-production"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60  # D-06: 1 hour
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30    # D-06: 30 days
+
+    # SMS Configuration
+    SMS_PROVIDER: str = "mock"             # "mock" for dev, "alibaba" for prod
+    ALIBABA_SMS_ACCESS_KEY: str = ""
+    ALIBABA_SMS_ACCESS_SECRET: str = ""
+    ALIBABA_SMS_SIGN_NAME: str = ""
+    ALIBABA_SMS_TEMPLATE_CODE: str = ""
+
 
 settings = Settings()
