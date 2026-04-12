@@ -50,7 +50,12 @@ Plans:
   3. User can log out from any screen and reset password via email link
   4. System distinguishes regular users and admins, enforcing role-based access on protected routes
   5. User can view and edit their display name, and view their capsule statistics and other users' public profiles
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Registration and login endpoints (email+phone, JWT cookies, SMS service)
+- [ ] 02-02-PLAN.md — Session management, logout, password reset, account lockout
+- [ ] 02-03-PLAN.md — User profiles and role-based access control
 
 ### Phase 3: Capsule Core
 **Goal**: Users can create, edit, and manage text capsules with visibility and unlock conditions at GPS locations
@@ -134,7 +139,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 0/4 | In progress | - |
-| 2. Auth & Identity | 0/? | Not started | - |
+| 2. Auth & Identity | 0/3 | Not started | - |
 | 3. Capsule Core | 0/? | Not started | - |
 | 4. Media Upload | 0/? | Not started | - |
 | 5. Unlock & Push | 0/? | Not started | - |
