@@ -134,13 +134,19 @@ class TestPhoneRegistration:
             json={"phone": "13900139002", "verification_code": "123456"},
         )
 
-        # Request new SMS code and try to register same phone
-        await client.post("/api/v1/auth/sms-code", json={"phone": "13900139002"})
+        # Request new SMS code (succeeds for login purposes)
+        response = await client.post(
+            "/api/v1/auth/sms-code", json={"phone": "13900139002"}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["code"] == "SMS_SENT"
+
+        # Try to register same phone again with valid code
         response = await client.post(
             "/api/v1/auth/register/phone",
             json={"phone": "13900139002", "verification_code": "123456"},
         )
-
         assert response.status_code == 409
         data = response.json()
         assert data["detail"]["code"] == "PHONE_EXISTS"
@@ -163,7 +169,7 @@ class TestSMSCodeRequest:
 
     @pytest.mark.asyncio
     async def test_sms_code_already_registered(self, client: AsyncClient) -> None:
-        """Test SMS code request for already registered phone."""
+        """Test SMS code request for already registered phone succeeds (for login)."""
         # Register phone first
         await client.post("/api/v1/auth/sms-code", json={"phone": "13800138002"})
         await client.post(
@@ -171,15 +177,15 @@ class TestSMSCodeRequest:
             json={"phone": "13800138002", "verification_code": "123456"},
         )
 
-        # Request SMS code for same phone
+        # Request SMS code for same phone (should succeed for login)
         response = await client.post(
             "/api/v1/auth/sms-code",
             json={"phone": "13800138002"},
         )
 
-        assert response.status_code == 409
+        assert response.status_code == 200
         data = response.json()
-        assert data["detail"]["code"] == "PHONE_EXISTS"
+        assert data["code"] == "SMS_SENT"
 
 
 class TestLogin:

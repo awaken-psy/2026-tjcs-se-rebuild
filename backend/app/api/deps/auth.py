@@ -1,11 +1,13 @@
 """Authentication dependency for protected routes."""
 
-from fastapi import Cookie, Depends, HTTPException
+from typing import Callable
+
+from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.user import ErrorResponse
 from app.services.auth import check_account_locked, decode_token
 
@@ -59,3 +61,20 @@ async def get_current_user(
         )
 
     return user
+
+
+def require_role(required_role: UserRole) -> Callable:
+    """
+    Factory for role-checking dependency.
+    Per D-14: simple role check via role field.
+
+    Admin role implicitly passes all role checks.
+    """
+    async def role_checker(user: User = Depends(get_current_user)) -> User:
+        if user.role != required_role and user.role != UserRole.admin:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Requires {required_role.value} role",
+            )
+        return user
+    return role_checker

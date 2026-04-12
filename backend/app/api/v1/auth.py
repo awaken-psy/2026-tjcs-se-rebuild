@@ -156,7 +156,6 @@ async def register_phone(
     "/sms-code",
     responses={
         200: {"description": "SMS code sent"},
-        409: {"model": ErrorResponse, "description": "Phone already registered"},
     },
 )
 async def request_sms_code(
@@ -164,21 +163,11 @@ async def request_sms_code(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """
-    Request SMS verification code for phone registration.
+    Request SMS verification code for phone registration or login.
+    SMS codes can be requested for both new and existing phone numbers.
     """
-    # Check if phone already registered
-    result = await db.execute(select(User).where(User.phone == body.phone))
-    existing_user = result.scalar_one_or_none()
-    if existing_user:
-        raise HTTPException(
-            status_code=409,
-            detail=ErrorResponse(
-                detail="Phone already registered",
-                code="PHONE_EXISTS",
-            ).model_dump(),
-        )
-
-    # Send SMS code
+    # Send SMS code regardless of registration status
+    # (allows existing users to login via SMS)
     sms_service = get_sms_service()
     await sms_service.send_verification_code(body.phone)
 

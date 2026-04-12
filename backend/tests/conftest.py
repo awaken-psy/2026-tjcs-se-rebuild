@@ -4,10 +4,12 @@ from collections.abc import AsyncGenerator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import engine
 from app.main import app
+from app.models.user import User, UserRole
 from app.services.auth import _token_blacklist
 from app.services.sms import _sms_service_instance
 
@@ -75,4 +77,22 @@ async def registered_user(client: AsyncClient, test_user_data: dict) -> dict:
 async def auth_client(client: AsyncClient, test_user_data: dict) -> AsyncClient:
     """Register a user and return client with auth cookies set."""
     await client.post("/api/v1/auth/register/email", json=test_user_data)
+    return client
+
+
+@pytest.fixture
+async def admin_client(client: AsyncClient, test_user_data: dict) -> AsyncClient:
+    """Register a user, escalate to admin role, and return client with auth cookies."""
+    response = await client.post("/api/v1/auth/register/email", json=test_user_data)
+    user_data = response.json()
+
+    # Get user from DB and escalate to admin
+    async with AsyncSession(engine) as db:
+        result = await db.execute(select(User).where(User.id == user_data["id"]))
+        user = result.scalar_one_or_none()
+        if user:
+            user.role = UserRole.admin
+            await db.commit()
+            await db.refresh(user)
+
     return client
