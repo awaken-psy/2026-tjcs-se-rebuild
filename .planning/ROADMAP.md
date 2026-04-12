@@ -32,7 +32,13 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Alembic can create and apply migrations against the async PostGIS database
   3. Initial schema (users, capsules, media_refs, comments, likes, reports, device_tokens tables) exists with spatial indexes
   4. FastAPI serves Swagger docs at `/docs` and connects to PostgreSQL via `postgresql+asyncpg://`
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — FastAPI project scaffold with layered structure, config, and health endpoints
+- [ ] 01-02-PLAN.md — Docker Compose full stack (FastAPI + PostGIS + MinIO) and Dockerfile
+- [ ] 01-03-PLAN.md — SQLAlchemy models (7 tables) with spatial index and Alembic async migrations
+- [ ] 01-04-PLAN.md — GitHub Actions CI/CD pipeline and code style configuration (Black + Ruff + isort)
 
 ### Phase 2: Auth & Identity
 **Goal**: Users can create accounts, authenticate securely, and manage their profiles
@@ -127,7 +133,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/? | Not started | - |
+| 1. Foundation | 0/4 | In progress | - |
 | 2. Auth & Identity | 0/? | Not started | - |
 | 3. Capsule Core | 0/? | Not started | - |
 | 4. Media Upload | 0/? | Not started | - |
