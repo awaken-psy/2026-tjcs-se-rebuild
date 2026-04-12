@@ -87,11 +87,19 @@ class AlibabaCloudSMSService(BaseSMSService):
         raise NotImplementedError("Alibaba Cloud SMS not yet configured")
 
 
+# Singleton instances
+_sms_service_instance: BaseSMSService | None = None
+
+
 def get_sms_service() -> BaseSMSService:
     """
     Get the appropriate SMS service based on configuration.
-    Returns MockSMSService for development, AlibabaCloudSMSService for production.
+    Returns singleton MockSMSService for development, AlibabaCloudSMSService for production.
     """
-    if settings.SMS_PROVIDER == "mock":
-        return MockSMSService()
-    return AlibabaCloudSMSService()
+    global _sms_service_instance
+    if _sms_service_instance is None:
+        if settings.SMS_PROVIDER == "mock":
+            _sms_service_instance = MockSMSService()
+        else:
+            _sms_service_instance = AlibabaCloudSMSService()
+    return _sms_service_instance
