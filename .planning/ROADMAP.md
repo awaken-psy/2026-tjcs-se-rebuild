@@ -35,9 +35,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 4 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — FastAPI project scaffold with layered structure, config, and health endpoints
-- [ ] 01-02-PLAN.md — Docker Compose full stack (FastAPI + PostGIS + MinIO) and Dockerfile
-- [ ] 01-03-PLAN.md — SQLAlchemy models (7 tables) with spatial index and Alembic async migrations
+- [x] 01-01-PLAN.md — FastAPI project scaffold with layered structure, config, and health endpoints
+- [x] 01-02-PLAN.md — Docker Compose full stack (FastAPI + PostGIS + MinIO) and Dockerfile
+- [x] 01-03-PLAN.md — SQLAlchemy models (7 tables) with spatial index and Alembic async migrations
 - [ ] 01-04-PLAN.md — GitHub Actions CI/CD pipeline and code style configuration (Black + Ruff + isort)
 
 ### Phase 2: Auth & Identity
