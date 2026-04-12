@@ -1,0 +1,137 @@
+# Roadmap: 时光胶囊·校园
+
+## Overview
+
+From empty directory to a working campus time capsule app. We build in layers that each deliver a coherent, verifiable capability: foundation first, then identity, then the capsule data model, then media richness, then the signature unlock mechanics, then spatial discovery on a map, then social layer, then admin oversight. Every phase ships something a user (or developer) can observe and verify. The core emotional loop -- bury, wait, open -- must work end-to-end by the end of Phase 5.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Foundation** - Project scaffold, database, Docker, migrations, CI
+- [ ] **Phase 2: Auth & Identity** - User registration, login, JWT sessions, profile
+- [ ] **Phase 3: Capsule Core** - Create/edit/manage capsules with text, visibility, and state machine
+- [ ] **Phase 4: Media Upload** - Image upload via presigned URLs for capsules and avatars
+- [ ] **Phase 5: Unlock & Push** - Time-trigger and location-trigger unlocks with push notifications
+- [ ] **Phase 6: Map & Discovery** - Gaode Maps integration, capsule pins, timeline, heatmap, filters
+- [ ] **Phase 7: Social & Friends** - Likes, comments, bookmarks, reports, friend system, friends-only visibility
+- [ ] **Phase 8: Admin Dashboard** - Moderation queue, user management, statistics, action log
+
+## Phase Details
+
+### Phase 1: Foundation
+**Goal**: Developers can run the full stack locally and deploy via Docker with a verified database schema
+**Depends on**: Nothing (first phase)
+**Requirements**: (infrastructure -- no functional requirements, but enables all)
+**Success Criteria** (what must be TRUE):
+  1. `docker compose up` starts FastAPI, PostgreSQL+PostGIS, and MinIO; health endpoints return 200
+  2. Alembic can create and apply migrations against the async PostGIS database
+  3. Initial schema (users, capsules, media_refs, comments, likes, reports, device_tokens tables) exists with spatial indexes
+  4. FastAPI serves Swagger docs at `/docs` and connects to PostgreSQL via `postgresql+asyncpg://`
+**Plans**: TBD
+
+### Phase 2: Auth & Identity
+**Goal**: Users can create accounts, authenticate securely, and manage their profiles
+**Depends on**: Phase 1
+**Requirements**: AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, PROF-01, PROF-02, PROF-03
+**Success Criteria** (what must be TRUE):
+  1. User can register with email/password and with phone/SMS code, then log in with either method
+  2. User session persists across app restarts via JWT stored in SecureStore, with automatic refresh token rotation
+  3. User can log out from any screen and reset password via email link
+  4. System distinguishes regular users and admins, enforcing role-based access on protected routes
+  5. User can view and edit their display name, and view their capsule statistics and other users' public profiles
+**Plans**: TBD
+
+### Phase 3: Capsule Core
+**Goal**: Users can create, edit, and manage text capsules with visibility and unlock conditions at GPS locations
+**Depends on**: Phase 2
+**Requirements**: CAPS-01, CAPS-02 (text only, images deferred to Phase 4), CAPS-03, CAPS-04, CAPS-05, CAPS-06, CAPS-07, MNG-01, MNG-02, MNG-03, MNG-04
+**Success Criteria** (what must be TRUE):
+  1. User can create a capsule at current GPS location (GCJ-02) with title, text content, tags, visibility setting, and unlock condition (time / location / none)
+  2. User can set a geofence radius for location-triggered capsules (minimum 100m)
+  3. User can save a capsule as draft and resume editing it later
+  4. User can edit capsule content, tags, and visibility before unlock, and delete their own capsule (with confirmation)
+  5. User can view access statistics for their capsules (views, likes, unlocks) and reply to comments on their capsules
+**Plans**: TBD
+
+### Phase 4: Media Upload
+**Goal**: Users can attach images to capsules and upload avatars via presigned URL flow
+**Depends on**: Phase 3
+**Requirements**: CAPS-02 (image portion)
+**Success Criteria** (what must be TRUE):
+  1. User can attach up to 9 JPEG/PNG images to a capsule via presigned PUT URLs; FastAPI never holds image bytes
+  2. Images are compressed client-side (max 1920px, quality 0.7) before upload with a 5MB per-image server-side limit enforced
+  3. User can upload and display an avatar image using the same presigned URL flow
+  4. Capsule detail view displays all attached images in a gallery
+**Plans**: TBD
+
+### Phase 5: Unlock & Push
+**Goal**: Capsules unlock on schedule or at location, and users are notified -- the core emotional loop works end-to-end
+**Depends on**: Phase 4
+**Requirements**: UNLK-01, UNLK-02, UNLK-03, UNLK-04, UNLK-05, PUSH-01, PUSH-02, PUSH-03, PUSH-04
+**Success Criteria** (what must be TRUE):
+  1. Time-triggered capsules automatically unlock when the set date arrives (APScheduler cron job)
+  2. Location-triggered capsules unlock when user enters the geofence radius (server-side ST_DWithin validation on checkin)
+  3. User can view full content (text + images) of unlocked capsules
+  4. User receives push notification via JPush when a capsule they created or follow is unlocked
+  5. Core unlock loop works without push -- app checks unlock status on foreground and displays unlockable capsules nearby
+**Plans**: TBD
+
+### Phase 6: Map & Discovery
+**Goal**: Users discover capsules spatially on a campus map and browse their own capsules in a timeline
+**Depends on**: Phase 5
+**Requirements**: MAP-01, MAP-02, MAP-03, MAP-04, MAP-05
+**Success Criteria** (what must be TRUE):
+  1. User can view a campus map (Gaode Maps SDK) with pins for nearby public capsules showing lock status
+  2. User can tap a map pin to see capsule summary (title, tags, locked/unlocked status)
+  3. User can browse their own capsules in a timeline view sorted by creation or unlock date
+  4. User can view a heatmap overlay showing campus memory density distribution
+  5. User can filter capsules on the map by tags and unlock status
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 7: Social & Friends
+**Goal**: Users interact with public capsules and build a friend network for private sharing
+**Depends on**: Phase 6
+**Requirements**: SOCL-01, SOCL-02, SOCL-03, SOCL-04, SOCL-05, SOCL-06, SOCL-07, SOCL-08, FRND-01, FRND-02, FRND-03
+**Success Criteria** (what must be TRUE):
+  1. User can like, comment on, and collect/bookmark public unlocked capsules
+  2. User can report a capsule for violating content policy
+  3. User can send, accept, and reject friend requests, view their friend list, and remove friends
+  4. Friends-only capsules are visible only to the creator's confirmed friends (on map as semi-transparent pins and in lists)
+  5. Creator can change capsule visibility after creation
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 8: Admin Dashboard
+**Goal**: Administrators can moderate content, manage users, and monitor system health
+**Depends on**: Phase 7
+**Requirements**: ADMN-01, ADMN-02, ADMN-03, ADMN-04, ADMN-05
+**Success Criteria** (what must be TRUE):
+  1. Admin can view and approve or reject pending public capsules in a moderation queue
+  2. Admin can view and process user reports (dismiss or take action against reported capsules)
+  3. Admin can view user list and ban or unban users
+  4. Admin can view a system statistics dashboard (total users, capsules, daily active users, unlock events)
+  5. Admin can view a moderation action log recording all administrative actions
+**Plans**: TBD
+**UI hint**: yes
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Foundation | 0/? | Not started | - |
+| 2. Auth & Identity | 0/? | Not started | - |
+| 3. Capsule Core | 0/? | Not started | - |
+| 4. Media Upload | 0/? | Not started | - |
+| 5. Unlock & Push | 0/? | Not started | - |
+| 6. Map & Discovery | 0/? | Not started | - |
+| 7. Social & Friends | 0/? | Not started | - |
+| 8. Admin Dashboard | 0/? | Not started | - |
