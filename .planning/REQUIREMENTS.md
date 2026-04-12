@@ -122,12 +122,62 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (Populated during roadmap creation) | | |
+| AUTH-01 | Phase 2 | Pending |
+| AUTH-02 | Phase 2 | Pending |
+| AUTH-03 | Phase 2 | Pending |
+| AUTH-04 | Phase 2 | Pending |
+| AUTH-05 | Phase 2 | Pending |
+| AUTH-06 | Phase 2 | Pending |
+| AUTH-07 | Phase 2 | Pending |
+| PROF-01 | Phase 2 | Pending |
+| PROF-02 | Phase 2 | Pending |
+| PROF-03 | Phase 2 | Pending |
+| CAPS-01 | Phase 3 | Pending |
+| CAPS-02 | Phase 3, Phase 4 | Pending |
+| CAPS-03 | Phase 3 | Pending |
+| CAPS-04 | Phase 3 | Pending |
+| CAPS-05 | Phase 3 | Pending |
+| CAPS-06 | Phase 3 | Pending |
+| CAPS-07 | Phase 3 | Pending |
+| MNG-01 | Phase 3 | Pending |
+| MNG-02 | Phase 3 | Pending |
+| MNG-03 | Phase 3 | Pending |
+| MNG-04 | Phase 3 | Pending |
+| UNLK-01 | Phase 5 | Pending |
+| UNLK-02 | Phase 5, Phase 6 | Pending |
+| UNLK-03 | Phase 5 | Pending |
+| UNLK-04 | Phase 5 | Pending |
+| UNLK-05 | Phase 5, Phase 6 | Pending |
+| PUSH-01 | Phase 5 | Pending |
+| PUSH-02 | Phase 5 | Pending |
+| PUSH-03 | Phase 5 | Pending |
+| PUSH-04 | Phase 5 | Pending |
+| MAP-01 | Phase 6 | Pending |
+| MAP-02 | Phase 6 | Pending |
+| MAP-03 | Phase 6 | Pending |
+| MAP-04 | Phase 6 | Pending |
+| MAP-05 | Phase 6 | Pending |
+| SOCL-01 | Phase 7 | Pending |
+| SOCL-02 | Phase 7 | Pending |
+| SOCL-03 | Phase 7 | Pending |
+| SOCL-04 | Phase 7 | Pending |
+| SOCL-05 | Phase 7 | Pending |
+| SOCL-06 | Phase 7 | Pending |
+| SOCL-07 | Phase 7 | Pending |
+| SOCL-08 | Phase 7 | Pending |
+| FRND-01 | Phase 7 | Pending |
+| FRND-02 | Phase 7 | Pending |
+| FRND-03 | Phase 7 | Pending |
+| ADMN-01 | Phase 8 | Pending |
+| ADMN-02 | Phase 8 | Pending |
+| ADMN-03 | Phase 8 | Pending |
+| ADMN-04 | Phase 8 | Pending |
+| ADMN-05 | Phase 8 | Pending |
 
 **Coverage:**
 - v1 requirements: 40 total
-- Mapped to phases: 0
-- Unmapped: 40 ⚠️
+- Mapped to phases: 40
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-04-12*
