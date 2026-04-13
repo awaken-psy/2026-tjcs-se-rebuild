@@ -8,7 +8,9 @@ class TestEmailRegistration:
     """Tests for email registration endpoint."""
 
     @pytest.mark.asyncio
-    async def test_register_email_success(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_register_email_success(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test successful email registration."""
         response = await client.post("/api/v1/auth/register/email", json=test_user_data)
 
@@ -20,7 +22,9 @@ class TestEmailRegistration:
         assert "access_token" in response.cookies
 
     @pytest.mark.asyncio
-    async def test_register_email_duplicate(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_register_email_duplicate(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test duplicate email registration returns 409."""
         # First registration
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -192,7 +196,9 @@ class TestLogin:
     """Tests for login endpoint."""
 
     @pytest.mark.asyncio
-    async def test_login_email_success(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_login_email_success(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test successful email/password login."""
         # Register user first
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -212,7 +218,9 @@ class TestLogin:
         assert "access_token" in response.cookies
 
     @pytest.mark.asyncio
-    async def test_login_email_wrong_password(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_login_email_wrong_password(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test login with wrong password returns 401."""
         # Register user first
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -288,7 +296,9 @@ class TestCookieSecurity:
     """Tests for cookie security settings."""
 
     @pytest.mark.asyncio
-    async def test_access_token_cookie_httponly(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_access_token_cookie_httponly(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Verify access_token cookie has httponly flag."""
         response = await client.post("/api/v1/auth/register/email", json=test_user_data)
 
@@ -300,7 +310,9 @@ class TestCookieSecurity:
         assert cookies["access_token"] is not None
 
     @pytest.mark.asyncio
-    async def test_refresh_token_cookie_path_restricted(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_refresh_token_cookie_path_restricted(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Verify refresh_token cookie has restricted path."""
         response = await client.post("/api/v1/auth/register/email", json=test_user_data)
 
@@ -313,7 +325,9 @@ class TestLogout:
     """Tests for logout endpoint."""
 
     @pytest.mark.asyncio
-    async def test_logout_success(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_logout_success(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test logout clears cookies."""
         # Login first
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -326,7 +340,9 @@ class TestLogout:
         assert data["code"] == "LOGGED_OUT"
 
     @pytest.mark.asyncio
-    async def test_logout_blacklists_refresh_token(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_logout_blacklists_refresh_token(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test logout blacklists the refresh token."""
         # Login first
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -353,7 +369,9 @@ class TestRefresh:
     """Tests for token refresh endpoint."""
 
     @pytest.mark.asyncio
-    async def test_refresh_success(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_refresh_success(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test refresh returns new tokens."""
         # Login first
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -368,7 +386,9 @@ class TestRefresh:
         assert "refresh_token" in response.cookies
 
     @pytest.mark.asyncio
-    async def test_refresh_rotation(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_refresh_rotation(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test refresh returns new AT and RT, old RT is blacklisted."""
         # Login first
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -396,7 +416,9 @@ class TestRefresh:
         assert response.json()["detail"]["code"] == "TOKEN_REVOKED"
 
     @pytest.mark.asyncio
-    async def test_refresh_with_blacklisted_token(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_refresh_with_blacklisted_token(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test refresh with blacklisted token returns 401."""
         # Login first
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -430,7 +452,9 @@ class TestAccountLockout:
     """Tests for account lockout after failed login attempts."""
 
     @pytest.mark.asyncio
-    async def test_account_lockout_after_5_failures(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_account_lockout_after_5_failures(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test account locked after 5 failed login attempts."""
         # Register user
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -460,7 +484,9 @@ class TestAccountLockout:
         assert response.json()["detail"]["code"] == "ACCOUNT_LOCKED"
 
     @pytest.mark.asyncio
-    async def test_account_unlock_after_15_minutes(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_account_unlock_after_15_minutes(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test account can login after lockout expires."""
         from datetime import datetime, timedelta
 
@@ -474,8 +500,13 @@ class TestAccountLockout:
         # Manually lock the account by setting locked_until to past
         async with engine.begin() as conn:
             await conn.execute(
-                text("UPDATE users SET locked_until = :locked_until WHERE email = :email"),
-                {"locked_until": datetime.utcnow() - timedelta(minutes=1), "email": test_user_data["email"]},
+                text(
+                    "UPDATE users SET locked_until = :locked_until WHERE email = :email"
+                ),
+                {
+                    "locked_until": datetime.utcnow() - timedelta(minutes=1),
+                    "email": test_user_data["email"],
+                },
             )
 
         # Login should succeed (lockout expired)
@@ -494,7 +525,9 @@ class TestPasswordReset:
     """Tests for password reset endpoints."""
 
     @pytest.mark.asyncio
-    async def test_password_reset_request_existing_email(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_password_reset_request_existing_email(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test password reset request with existing email."""
         # Register user
         await client.post("/api/v1/auth/register/email", json=test_user_data)
@@ -510,7 +543,9 @@ class TestPasswordReset:
         assert data["code"] == "RESET_EMAIL_SENT"
 
     @pytest.mark.asyncio
-    async def test_password_reset_request_nonexistent_email(self, client: AsyncClient) -> None:
+    async def test_password_reset_request_nonexistent_email(
+        self, client: AsyncClient
+    ) -> None:
         """Test password reset request with non-existent email returns same response."""
         response = await client.post(
             "/api/v1/auth/password-reset/request",
@@ -523,10 +558,14 @@ class TestPasswordReset:
         assert data["code"] == "RESET_EMAIL_SENT"
 
     @pytest.mark.asyncio
-    async def test_password_reset_confirm_success(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_password_reset_confirm_success(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test password reset confirmation with valid token."""
         # Register user
-        register_response = await client.post("/api/v1/auth/register/email", json=test_user_data)
+        register_response = await client.post(
+            "/api/v1/auth/register/email", json=test_user_data
+        )
         user_id = register_response.json()["id"]
 
         # Create reset token manually
@@ -559,14 +598,17 @@ class TestPasswordReset:
         assert login_response.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_password_reset_confirm_expired_token(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_password_reset_confirm_expired_token(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test password reset with expired token returns 400."""
         # Register user
-        register_response = await client.post("/api/v1/auth/register/email", json=test_user_data)
+        register_response = await client.post(
+            "/api/v1/auth/register/email", json=test_user_data
+        )
         user_id = register_response.json()["id"]
 
         # Create expired token manually
-        from datetime import datetime, timezone
 
         from jose import jwt
 
@@ -579,7 +621,9 @@ class TestPasswordReset:
             "jti": "test-reset-jti",
             "type": "password_reset",
         }
-        expired_token = jwt.encode(expired_payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+        expired_token = jwt.encode(
+            expired_payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
+        )
 
         # Try to reset password
         response = await client.post(
@@ -594,10 +638,14 @@ class TestPasswordReset:
         assert response.json()["detail"]["code"] == "INVALID_RESET_TOKEN"
 
     @pytest.mark.asyncio
-    async def test_password_reset_confirm_weak_password(self, client: AsyncClient, test_user_data: dict) -> None:
+    async def test_password_reset_confirm_weak_password(
+        self, client: AsyncClient, test_user_data: dict
+    ) -> None:
         """Test password reset with weak password returns 422."""
         # Register user
-        register_response = await client.post("/api/v1/auth/register/email", json=test_user_data)
+        register_response = await client.post(
+            "/api/v1/auth/register/email", json=test_user_data
+        )
         user_id = register_response.json()["id"]
 
         # Create reset token
@@ -617,7 +665,9 @@ class TestPasswordReset:
         assert response.status_code == 422
 
     @pytest.mark.asyncio
-    async def test_password_reset_confirm_invalid_token(self, client: AsyncClient) -> None:
+    async def test_password_reset_confirm_invalid_token(
+        self, client: AsyncClient
+    ) -> None:
         """Test password reset with invalid token returns 400."""
         response = await client.post(
             "/api/v1/auth/password-reset/confirm",

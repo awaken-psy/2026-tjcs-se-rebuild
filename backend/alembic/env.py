@@ -38,15 +38,19 @@ def include_object(object, name, type_, reflected, compare_to):
     tables like spatial_ref_sys, tiger.*, topology.*, etc.
     """
     # Exclude PostGIS system schemas
-    if hasattr(object, 'schema') and object.schema in ('tiger', 'tiger_data', 'topology'):
+    if hasattr(object, "schema") and object.schema in (
+        "tiger",
+        "tiger_data",
+        "topology",
+    ):
         return False
 
     # Exclude PostGIS system tables in public schema
-    if type_ == 'table' and name in ('spatial_ref_sys',):
+    if type_ == "table" and name in ("spatial_ref_sys",):
         return False
 
     # Exclude PostGIS topology tables
-    if type_ == 'table' and name in ('layer', 'topology'):
+    if type_ == "table" and name in ("layer", "topology"):
         return False
 
     return True

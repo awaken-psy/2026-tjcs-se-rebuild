@@ -1,10 +1,8 @@
 """Authentication request/response schemas."""
 
-from datetime import datetime
+import re
 
 from pydantic import BaseModel, EmailStr, field_validator
-
-import re
 
 
 class UserCreateEmail(BaseModel):

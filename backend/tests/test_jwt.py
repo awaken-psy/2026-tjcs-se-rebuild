@@ -1,6 +1,6 @@
 """Unit tests for JWT token service functions."""
 
-import pytest
+from datetime import UTC
 
 from app.services.auth import (
     blacklist_token,
@@ -63,7 +63,6 @@ class TestTokenDecoding:
         """Create token with past expiry, decode returns None."""
         # Create a token that's already expired by manipulating it
         # We'll test this by using a malformed/expired token string
-        import time
 
         from jose import jwt
 
@@ -77,7 +76,9 @@ class TestTokenDecoding:
             "jti": "test-jti",
             "type": "access",
         }
-        expired_token = jwt.encode(expired_payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+        expired_token = jwt.encode(
+            expired_payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
+        )
 
         result = decode_token(expired_token)
         assert result is None
@@ -147,14 +148,14 @@ class TestPasswordResetToken:
 
     def test_password_reset_token_expiry(self) -> None:
         """Create reset token, verify exp is ~5 minutes from now."""
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         token = create_password_reset_token(user_id=1)
         payload = decode_token(token)
 
         assert payload is not None
-        exp = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
-        now = datetime.now(timezone.utc)
+        exp = datetime.fromtimestamp(payload["exp"], tz=UTC)
+        now = datetime.now(UTC)
 
         # Should be about 5 minutes from now
         delta = exp - now

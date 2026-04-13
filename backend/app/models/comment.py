@@ -23,4 +23,6 @@ class Comment(Base):
     # Relationships
     capsule = relationship("Capsule", back_populates="comments")
     user = relationship("User", back_populates="comments")
-    replies = relationship("Comment", backref="parent", remote_side=[id], lazy="selectin")
+    replies = relationship(
+        "Comment", backref="parent", remote_side=[id], lazy="selectin"
+    )

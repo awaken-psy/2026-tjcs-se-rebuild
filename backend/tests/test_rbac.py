@@ -2,18 +2,17 @@
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
 
-from app.database import engine
-from app.models.user import User, UserRole
-from sqlalchemy.ext.asyncio import AsyncSession
+from app.models.user import UserRole
 
 
 class TestRBAC:
     """Tests for role-based access control."""
 
     @pytest.mark.asyncio
-    async def test_admin_can_access_admin_endpoint(self, admin_client: AsyncClient) -> None:
+    async def test_admin_can_access_admin_endpoint(
+        self, admin_client: AsyncClient
+    ) -> None:
         """Test admin user can access admin-only endpoint."""
         response = await admin_client.get("/api/v1/users/admin/list")
         assert response.status_code == 200
@@ -52,7 +51,9 @@ class TestRBAC:
         assert callable(dep)
 
     @pytest.mark.asyncio
-    async def test_admin_role_passes_all_checks(self, admin_client: AsyncClient) -> None:
+    async def test_admin_role_passes_all_checks(
+        self, admin_client: AsyncClient
+    ) -> None:
         """Test admin user can access all endpoints (admin bypasses role checks)."""
         # Admin should be able to access regular user endpoints
         response = await admin_client.get("/api/v1/users/me")

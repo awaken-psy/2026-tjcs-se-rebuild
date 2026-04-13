@@ -109,7 +109,9 @@ class TestPublicProfile:
     ) -> None:
         """Test GET /users/{user_id} returns public profile for other user."""
         # Register user A
-        response_a = await client.post("/api/v1/auth/register/email", json=test_user_data)
+        response_a = await client.post(
+            "/api/v1/auth/register/email", json=test_user_data
+        )
         user_a_data = response_a.json()
         user_a_id = user_a_data["id"]
 
@@ -148,9 +150,18 @@ class TestPublicProfile:
         assert response.status_code == 200
 
         data = response.json()
-        sensitive_fields = ["email", "phone", "password_hash", "is_active", "role", "bio"]
+        sensitive_fields = [
+            "email",
+            "phone",
+            "password_hash",
+            "is_active",
+            "role",
+            "bio",
+        ]
         for field in sensitive_fields:
-            assert field not in data, f"Sensitive field {field} should not be in public profile"
+            assert (
+                field not in data
+            ), f"Sensitive field {field} should not be in public profile"
 
         # Public fields should be present
         assert "id" in data
@@ -173,13 +184,20 @@ class TestPublicProfile:
     async def test_public_profile_requires_auth(self, client: AsyncClient) -> None:
         """Test GET /users/{id} requires authentication."""
         # Create a user first
-        test_data = {"email": "test@example.com", "password": "testPass123", "display_name": "Test User"}
+        test_data = {
+            "email": "test@example.com",
+            "password": "testPass123",
+            "display_name": "Test User",
+        }
         response = await client.post("/api/v1/auth/register/email", json=test_data)
         user_id = response.json()["id"]
 
         # Clear cookies by creating a new client
-        from httpx import ASGITransport, AsyncClient as NewAsyncClient
+        from httpx import ASGITransport
+        from httpx import AsyncClient as NewAsyncClient
+
         from app.main import app
+
         transport = ASGITransport(app=app)
         unauth_client = NewAsyncClient(transport=transport, base_url="http://test")
 

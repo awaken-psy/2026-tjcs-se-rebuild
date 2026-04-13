@@ -1,9 +1,9 @@
 """Authentication service for password hashing and JWT token management."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from jose import JWTError, ExpiredSignatureError, jwt
+from jose import ExpiredSignatureError, JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -57,7 +57,7 @@ def create_access_token(user_id: int) -> tuple[str, str]:
     Create a JWT access token.
     Returns (token, jti) tuple.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     jti = str(uuid4())
 
@@ -83,7 +83,7 @@ def create_refresh_token(user_id: int) -> tuple[str, str]:
     Create a JWT refresh token.
     Returns (token, jti) tuple.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     jti = str(uuid4())
 
@@ -137,7 +137,7 @@ def create_password_reset_token(user_id: int) -> str:
     Create a password reset token.
     Per D-11: Valid for 5 minutes.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + timedelta(minutes=5)  # D-11: 5 minutes
     jti = str(uuid4())
 

@@ -248,7 +248,11 @@ async def login(
         dummy_hash = hash_password("dummy_password_for_timing")
         password_hash = user.password_hash if user else dummy_hash
 
-        if not user or not password_hash or not verify_password(body.password, password_hash):
+        if (
+            not user
+            or not password_hash
+            or not verify_password(body.password, password_hash)
+        ):
             # Handle failed login for account lockout (D-08)
             if user:
                 await handle_failed_login(user, db)

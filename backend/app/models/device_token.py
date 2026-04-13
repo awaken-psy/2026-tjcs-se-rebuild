@@ -1,6 +1,14 @@
 import enum
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import (
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -25,6 +33,4 @@ class DeviceToken(Base):
     # Relationships
     user = relationship("User", back_populates="device_tokens")
 
-    __table_args__ = (
-        UniqueConstraint("token", name="uq_device_tokens_token"),
-    )
+    __table_args__ = (UniqueConstraint("token", name="uq_device_tokens_token"),)
