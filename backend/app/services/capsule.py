@@ -171,7 +171,17 @@ async def soft_delete_capsule(db: AsyncSession, capsule: Capsule) -> Capsule:
     Soft delete a capsule.
 
     Per D-23, D-24: Sets is_deleted=True and deleted_at timestamp.
+    Per D-06: Also deletes MinIO files (cascade).
     """
+    # Delete MinIO files (per D-06: cascade delete)
+    from app.services.cleanup import cleanup_capsule_media
+
+    try:
+        await cleanup_capsule_media(db, capsule.id)
+    except Exception as e:
+        # Log error but continue with soft delete
+        print(f"MinIO cleanup failed for capsule {capsule.id}: {e}")
+
     capsule.is_deleted = True
     capsule.deleted_at = datetime.now(timezone.utc)
     await db.commit()
