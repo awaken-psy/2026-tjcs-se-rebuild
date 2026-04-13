@@ -8,7 +8,6 @@ Per D-22: View count uses 1-minute debounce per user.
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select, update
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.capsule import Capsule
@@ -46,16 +45,30 @@ async def record_view(
         # Within debounce window - do not count
         return False
 
-    # Upsert capsule_view record (update existing or insert new)
-    stmt = (
-        pg_insert(CapsuleView)
-        .values(user_id=user_id, capsule_id=capsule_id, viewed_at=now)
-        .on_conflict_do_update(
-            index_elements=["user_id", "capsule_id"],
-            set_={"viewed_at": now},
+    # Upsert capsule_view record using database-agnostic pattern
+    # Check if view record exists for this user+capsule
+    existing = await db.execute(
+        select(CapsuleView).where(
+            CapsuleView.user_id == user_id,
+            CapsuleView.capsule_id == capsule_id,
         )
     )
-    await db.execute(stmt)
+    view_record = existing.scalar_one_or_none()
+
+    if view_record is not None:
+        # Update existing record's viewed_at
+        view_record.viewed_at = now
+    else:
+        # Insert new record
+        view_record = CapsuleView(
+            user_id=user_id,
+            capsule_id=capsule_id,
+            viewed_at=now,
+        )
+        db.add(view_record)
+
+    # Explicitly stage CapsuleView changes before incrementing views_count
+    await db.flush()
 
     # Increment views_count on capsule
     await db.execute(
