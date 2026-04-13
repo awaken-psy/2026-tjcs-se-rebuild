@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
+from app.models.capsule_view import CapsuleView
 from app.models.comment import Comment
 from app.models.device_token import DeviceToken, Platform
 from app.models.like import Like
@@ -15,6 +16,7 @@ __all__ = [
     "UnlockType",
     "Visibility",
     "CapsuleStatus",
+    "CapsuleView",
     "MediaRef",
     "Comment",
     "Like",
