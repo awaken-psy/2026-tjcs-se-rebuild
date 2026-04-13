@@ -73,9 +73,9 @@ Plans:
 - [x] 03-01-PLAN.md — Model updates, Alembic migration, Pydantic schemas, service layer
 - [x] 03-02-PLAN.md — Capsule CRUD API endpoints (create, get, update, publish, delete)
 - [x] 03-03-PLAN.md — Statistics and view tracking with debounce (MNG-03)
-- [ ] 03-04-PLAN.md — CR-01: Fix PostgreSQL-specific pg_insert in stats.py (gap closure)
-- [ ] 03-05-PLAN.md — CR-02: Fix Geometry .split() in capsule.py (gap closure)
-- [ ] 03-06-PLAN.md — Warning fixes: pagination validation, decrement_likes zero guard (gap closure)
+- [x] 03-04-PLAN.md — CR-01: Fix PostgreSQL-specific pg_insert in stats.py (gap closure)
+- [x] 03-05-PLAN.md — CR-02: Fix Geometry .split() in capsule.py (gap closure)
+- [x] 03-06-PLAN.md — Warning fixes: pagination validation, decrement_likes zero guard (gap closure)
 
 ### Phase 4: Media Upload
 **Goal**: Users can attach images to capsules and upload avatars via presigned URL flow
