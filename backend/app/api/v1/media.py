@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps.auth import get_current_user
 from app.database import get_db
+from app.models.media_ref import MediaRef
 from app.models.user import User
 from app.models.capsule import Capsule, Visibility
 from app.schemas.media import (
@@ -224,3 +225,310 @@ async def confirm_upload(
         order=media_ref.order,
         created_at=media_ref.created_at,
     )
+
+
+# --- Pydantic model for media URL response ---
+from pydantic import BaseModel
+
+
+class MediaUrlResponse(BaseModel):
+    """Response schema for presigned GET URL."""
+    url: str
+    expires_at: datetime
+
+
+# --- Access control helper (per D-10, D-11, D-12) ---
+
+
+async def check_media_access(media: MediaRef, user: User, db: AsyncSession) -> bool:
+    """Check if user has access to view a media item.
+
+    Per D-10: Public capsules - any logged-in user.
+    Per D-11: Owner always has access.
+    Per D-12: Friends-only - friend check deferred to Phase 7.
+    """
+    capsule = await get_capsule_by_id(db, media.capsule_id)
+    if not capsule:
+        return False
+
+    # Owner always has access (D-11)
+    if capsule.creator_id == user.id:
+        return True
+
+    # Public capsule: any logged-in user (D-10)
+    if capsule.visibility == Visibility.public:
+        return True
+
+    # Friends-only: friend check deferred to Phase 7 (D-12)
+    if capsule.visibility == Visibility.friends:
+        # TODO: Check friendship in Phase 7
+        return capsule.creator_id == user.id
+
+    # Private: only owner
+    return False
+
+
+# --- List endpoint ---
+
+
+@router.get(
+    "/capsules/{capsule_id}",
+    response_model=MediaListResponse,
+    responses={
+        404: {"model": ErrorResponse, "description": "Capsule not found"},
+        403: {"model": ErrorResponse, "description": "Not authorized"},
+    },
+)
+async def list_media(
+    capsule_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> MediaListResponse:
+    """List all media for a capsule.
+
+    Per D-04: List all media for a capsule.
+    Owner can always list media. Non-owner can list media for public capsules.
+
+    Args:
+        capsule_id: ID of the capsule.
+        current_user: Authenticated user.
+        db: Database session.
+
+    Returns:
+        MediaListResponse with ordered items and total count.
+    """
+    # Verify capsule exists
+    capsule = await get_capsule_by_id(db, capsule_id)
+    if not capsule:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ErrorResponse(
+                detail="Capsule not found",
+                code="CAPSULE_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    # Owner can always list
+    is_owner = await verify_ownership(capsule, current_user.id)
+    if not is_owner and capsule.visibility != Visibility.public:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ErrorResponse(
+                detail="Not authorized to view media for this capsule",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+
+    # Get ordered media list
+    media_items = await get_media_by_capsule(db, capsule_id)
+
+    items = [
+        MediaResponse(
+            id=m.id,
+            capsule_id=m.capsule_id,
+            object_key=m.object_key,
+            content_type=m.content_type,
+            size=m.size,
+            order=m.order,
+            created_at=m.created_at,
+        )
+        for m in media_items
+    ]
+
+    return MediaListResponse(items=items, total=len(items))
+
+
+# --- Delete endpoint ---
+
+
+@router.delete(
+    "/{media_id}",
+    responses={
+        403: {"model": ErrorResponse, "description": "Not media owner"},
+        404: {"model": ErrorResponse, "description": "Media not found"},
+    },
+)
+async def delete_media_endpoint(
+    media_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Delete a media item from MinIO and database.
+
+    Per D-17: Delete from MinIO + delete MediaRef record.
+    Only the capsule owner can delete media.
+
+    Args:
+        media_id: ID of the media item to delete.
+        current_user: Authenticated user.
+        db: Database session.
+
+    Returns:
+        Success message.
+    """
+    # Get media item
+    media = await get_media_by_id(db, media_id)
+    if not media:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ErrorResponse(
+                detail="Media not found",
+                code="MEDIA_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    # Verify ownership (per T-04-05)
+    if not await verify_media_ownership(media, current_user.id, db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ErrorResponse(
+                detail="Not authorized to delete this media",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+
+    # Delete from MinIO + database
+    await delete_media_service(db, media)
+
+    return {"detail": "Media deleted", "code": "MEDIA_DELETED"}
+
+
+# --- Get URL endpoint ---
+
+
+@router.get(
+    "/{media_id}/url",
+    response_model=MediaUrlResponse,
+    responses={
+        403: {"model": ErrorResponse, "description": "Not authorized"},
+        404: {"model": ErrorResponse, "description": "Media not found"},
+    },
+)
+async def get_media_url(
+    media_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> MediaUrlResponse:
+    """Get presigned GET URL for viewing a media item.
+
+    Per D-08, D-09: Get presigned GET URL for image access.
+    Per D-10, D-11, D-12: Access control based on capsule visibility.
+
+    Args:
+        media_id: ID of the media item.
+        current_user: Authenticated user.
+        db: Database session.
+
+    Returns:
+        MediaUrlResponse with url and expires_at.
+    """
+    # Get media item
+    media = await get_media_by_id(db, media_id)
+    if not media:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=ErrorResponse(
+                detail="Media not found",
+                code="MEDIA_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    # Check access (per D-10, D-11, D-12)
+    if not await check_media_access(media, current_user, db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ErrorResponse(
+                detail="Not authorized to view this media",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+
+    # Generate presigned GET URL
+    minio_service = get_minio_service()
+    url = await minio_service.presigned_get_url(media.object_key, PRESIGN_GET_EXPIRY)
+    expires_at = datetime.now(timezone.utc) + PRESIGN_GET_EXPIRY
+
+    return MediaUrlResponse(url=url, expires_at=expires_at)
+
+
+# --- Reorder endpoint ---
+
+
+@router.post(
+    "/reorder",
+    response_model=MediaListResponse,
+    responses={
+        403: {"model": ErrorResponse, "description": "Not media owner"},
+        400: {"model": ErrorResponse, "description": "Validation error"},
+    },
+)
+async def reorder_media_endpoint(
+    body: ReorderRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> MediaListResponse:
+    """Batch reorder media items.
+
+    Per D-20: Accept ordered list and update order fields.
+    Per T-04-06: Validate all media_ids belong to user's capsules.
+
+    Args:
+        body: ReorderRequest with ordered media_ids.
+        current_user: Authenticated user.
+        db: Database session.
+
+    Returns:
+        MediaListResponse with reordered items.
+    """
+    # Validate ownership of all media items first
+    capsule_id = None
+    for media_id in body.media_ids:
+        media = await get_media_by_id(db, media_id)
+        if not media:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=ErrorResponse(
+                    detail=f"Media with ID {media_id} not found",
+                    code="MEDIA_NOT_FOUND",
+                ).model_dump(),
+            )
+
+        # All media must belong to the same capsule
+        if capsule_id is None:
+            capsule_id = media.capsule_id
+        elif media.capsule_id != capsule_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=ErrorResponse(
+                    detail="All media items must belong to the same capsule",
+                    code="VALIDATION_ERROR",
+                ).model_dump(),
+            )
+
+        # Verify ownership (per T-04-06)
+        if not await verify_media_ownership(media, current_user.id, db):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=ErrorResponse(
+                    detail="Not authorized to reorder this media",
+                    code="NOT_OWNER",
+                ).model_dump(),
+            )
+
+    # Reorder
+    updated_media = await reorder_media_service(db, capsule_id, body.media_ids)
+
+    items = [
+        MediaResponse(
+            id=m.id,
+            capsule_id=m.capsule_id,
+            object_key=m.object_key,
+            content_type=m.content_type,
+            size=m.size,
+            order=m.order,
+            created_at=m.created_at,
+        )
+        for m in updated_media
+    ]
+
+    return MediaListResponse(items=items, total=len(items))

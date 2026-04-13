@@ -198,19 +198,211 @@ async def test_confirm_upload_invalid_content_type(auth_client: AsyncClient, tes
         assert data["detail"]["code"] == "INVALID_CONTENT_TYPE"
 
 
-# Placeholder tests from Wave 0 - will be updated in Task 3
+# Task 3 tests: list, delete, get-url, reorder
 
+# Test 8: GET /capsules/{id}/media returns media list
 @pytest.mark.asyncio
-async def test_list_media():
+async def test_list_media(auth_client: AsyncClient, test_capsule):
     """GET /capsules/{id}/media returns list of media items."""
-    pass  # TODO: implement in Task 3
+    capsule_id = test_capsule["id"]
+
+    # First, create a media item
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=1024, content_type="image/jpeg")
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        await auth_client.post(
+            f"/api/v1/media/capsules/{capsule_id}/confirm",
+            json={"object_key": f"capsules/{capsule_id}/test1.jpg"},
+        )
+
+    # Now list media
+    response = await auth_client.get(f"/api/v1/media/capsules/{capsule_id}")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "items" in data
+    assert "total" in data
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
 
 
+# Test 9: DELETE /media/{id} removes from MinIO and database
 @pytest.mark.asyncio
-async def test_delete_media():
+async def test_delete_media(auth_client: AsyncClient, test_capsule):
     """DELETE /media/{id} removes media from MinIO and database."""
-    pass  # TODO: implement in Task 3
+    capsule_id = test_capsule["id"]
 
+    # Create a media item first
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=1024, content_type="image/jpeg")
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        create_response = await auth_client.post(
+            f"/api/v1/media/capsules/{capsule_id}/confirm",
+            json={"object_key": f"capsules/{capsule_id}/test-delete.jpg"},
+        )
+        media_id = create_response.json()["id"]
+
+    # Delete the media
+    with patch("app.api.v1.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.remove_object = AsyncMock(return_value=True)
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.delete(f"/api/v1/media/{media_id}")
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["code"] == "MEDIA_DELETED"
+
+
+# Test 10: DELETE /media/{id} returns 403 for non-owner
+@pytest.mark.asyncio
+async def test_delete_media_non_owner(auth_client: AsyncClient, test_capsule, second_auth_client: AsyncClient):
+    """DELETE /media/{id} returns 403 for non-owner."""
+    capsule_id = test_capsule["id"]
+
+    # Create a media item as first user
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=1024, content_type="image/jpeg")
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        create_response = await auth_client.post(
+            f"/api/v1/media/capsules/{capsule_id}/confirm",
+            json={"object_key": f"capsules/{capsule_id}/test-owner.jpg"},
+        )
+        media_id = create_response.json()["id"]
+
+    # Second user tries to delete
+    response = await second_auth_client.delete(f"/api/v1/media/{media_id}")
+
+    assert response.status_code == 403
+    data = response.json()
+    assert data["detail"]["code"] == "NOT_OWNER"
+
+
+# Test 11: GET /media/{id}/url returns presigned GET URL
+@pytest.mark.asyncio
+async def test_get_media_url(auth_client: AsyncClient, test_capsule):
+    """GET /media/{id}/url returns presigned GET URL."""
+    capsule_id = test_capsule["id"]
+
+    # Create a media item first
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=1024, content_type="image/jpeg")
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        create_response = await auth_client.post(
+            f"/api/v1/media/capsules/{capsule_id}/confirm",
+            json={"object_key": f"capsules/{capsule_id}/test-url.jpg"},
+        )
+        media_id = create_response.json()["id"]
+
+    # Get presigned URL
+    with patch("app.api.v1.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.presigned_get_url = AsyncMock(
+            return_value="https://minio.example.com/presigned-get-url"
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.get(f"/api/v1/media/{media_id}/url")
+
+        assert response.status_code == 200
+        data = response.json()
+        assert "url" in data
+        assert "expires_at" in data
+        assert data["url"] == "https://minio.example.com/presigned-get-url"
+
+
+# Test 12: POST /media/reorder updates order fields
+@pytest.mark.asyncio
+async def test_reorder_media(auth_client: AsyncClient, test_capsule):
+    """POST /media/reorder updates order fields."""
+    capsule_id = test_capsule["id"]
+
+    # Create 3 media items
+    media_ids = []
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=1024, content_type="image/jpeg")
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        for i in range(3):
+            response = await auth_client.post(
+                f"/api/v1/media/capsules/{capsule_id}/confirm",
+                json={"object_key": f"capsules/{capsule_id}/test-reorder-{i}.jpg"},
+            )
+            media_ids.append(response.json()["id"])
+
+    # Reorder: [id2, id0, id1]
+    response = await auth_client.post(
+        "/api/v1/media/reorder",
+        json={
+            "media_ids": [media_ids[2], media_ids[0], media_ids[1]],
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 3
+    # Verify new order
+    assert data["items"][0]["id"] == media_ids[2]
+    assert data["items"][0]["order"] == 0
+    assert data["items"][1]["id"] == media_ids[0]
+    assert data["items"][1]["order"] == 1
+    assert data["items"][2]["id"] == media_ids[1]
+    assert data["items"][2]["order"] == 2
+
+
+# Test 13: POST /media/reorder returns 403 if media not owned by user
+@pytest.mark.asyncio
+async def test_reorder_media_not_owned(auth_client: AsyncClient, test_capsule, second_auth_client: AsyncClient):
+    """POST /media/reorder returns 403 if media not owned by user."""
+    capsule_id = test_capsule["id"]
+
+    # Create media as first user
+    media_id = None
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=1024, content_type="image/jpeg")
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.post(
+            f"/api/v1/media/capsules/{capsule_id}/confirm",
+            json={"object_key": f"capsules/{capsule_id}/test-reorder-owner.jpg"},
+        )
+        media_id = response.json()["id"]
+
+    # Second user tries to reorder
+    response = await second_auth_client.post(
+        "/api/v1/media/reorder",
+        json={"media_ids": [media_id]},
+    )
+
+    assert response.status_code == 403
+    data = response.json()
+    assert data["detail"]["code"] == "NOT_OWNER"
+
+
+# Placeholder tests from Wave 0 - deferred to later plans
 
 @pytest.mark.asyncio
 async def test_avatar_upload():
