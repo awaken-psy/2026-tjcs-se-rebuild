@@ -402,12 +402,147 @@ async def test_reorder_media_not_owned(auth_client: AsyncClient, test_capsule, s
     assert data["detail"]["code"] == "NOT_OWNER"
 
 
-# Placeholder tests from Wave 0 - deferred to later plans
+# Avatar upload tests (Plan 04-03)
+
 
 @pytest.mark.asyncio
-async def test_avatar_upload():
-    """POST /users/me/avatar/presign and confirm flow."""
-    pass  # TODO: 04-03
+async def test_avatar_presign_endpoint(auth_client: AsyncClient):
+    """POST /users/me/avatar/presign returns presigned URL with avatars/{user_id}/ prefix."""
+    with patch("app.api.v1.avatars.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.presigned_put_url = AsyncMock(
+            return_value="https://minio.example.com/avatar-presigned-url"
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.post(
+            "/api/v1/users/me/avatar/presign",
+            json={
+                "filename": "avatar.jpg",
+                "content_type": "image/jpeg",
+            },
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert "upload_url" in data
+        assert "object_key" in data
+        assert "expires_at" in data
+        # Per D-14: avatar path prefix is avatars/{user_id}/
+        assert "avatars/" in data["object_key"]
+
+
+@pytest.mark.asyncio
+async def test_avatar_confirm_endpoint(auth_client: AsyncClient):
+    """POST /users/me/avatar/confirm updates User.avatar_url."""
+    object_key = "avatars/1/test-avatar.jpg"
+
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=1024, content_type="image/jpeg")
+        )
+        mock_minio.remove_object = AsyncMock(return_value=True)
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.post(
+            "/api/v1/users/me/avatar/confirm",
+            json={"object_key": object_key},
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["avatar_url"] == object_key
+
+
+@pytest.mark.asyncio
+async def test_avatar_confirm_replaces_old_avatar(auth_client: AsyncClient):
+    """Old avatar is deleted when a new one is uploaded."""
+    # First upload: set avatar_url
+    first_key = "avatars/1/first-avatar.jpg"
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=1024, content_type="image/jpeg")
+        )
+        mock_minio.remove_object = AsyncMock(return_value=True)
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.post(
+            "/api/v1/users/me/avatar/confirm",
+            json={"object_key": first_key},
+        )
+        assert response.status_code == 200
+        assert response.json()["avatar_url"] == first_key
+
+    # Second upload: should delete old avatar
+    second_key = "avatars/1/second-avatar.jpg"
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=2048, content_type="image/png")
+        )
+        mock_minio.remove_object = AsyncMock(return_value=True)
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.post(
+            "/api/v1/users/me/avatar/confirm",
+            json={"object_key": second_key},
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["avatar_url"] == second_key
+        # Old avatar should have been deleted
+        mock_minio.remove_object.assert_called_once_with(first_key)
+
+
+@pytest.mark.asyncio
+async def test_avatar_confirm_file_not_uploaded(auth_client: AsyncClient):
+    """POST /users/me/avatar/confirm returns 400 for non-existent file."""
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(return_value=None)  # File not uploaded
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.post(
+            "/api/v1/users/me/avatar/confirm",
+            json={"object_key": "avatars/1/nonexistent.jpg"},
+        )
+
+        assert response.status_code == 400
+        data = response.json()
+        assert data["detail"]["code"] == "AVATAR_VALIDATION_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_avatar_confirm_file_too_large(auth_client: AsyncClient):
+    """POST /users/me/avatar/confirm returns 400 for oversized file."""
+    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+        mock_minio = AsyncMock()
+        mock_minio.stat_object = AsyncMock(
+            return_value=MockObjectStat(size=6 * 1024 * 1024, content_type="image/jpeg")
+        )
+        mock_minio_getter.return_value = mock_minio
+
+        response = await auth_client.post(
+            "/api/v1/users/me/avatar/confirm",
+            json={"object_key": "avatars/1/large.jpg"},
+        )
+
+        assert response.status_code == 400
+        data = response.json()
+        assert data["detail"]["code"] == "AVATAR_VALIDATION_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_avatar_presign_unauthorized(client: AsyncClient):
+    """POST /users/me/avatar/presign requires authentication."""
+    response = await client.post(
+        "/api/v1/users/me/avatar/presign",
+        json={"filename": "avatar.jpg", "content_type": "image/jpeg"},
+    )
+    assert response.status_code == 401
 
 
 @pytest.mark.asyncio
