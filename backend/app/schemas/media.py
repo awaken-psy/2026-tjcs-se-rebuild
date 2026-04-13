@@ -69,6 +69,14 @@ class ReorderRequest(BaseModel):
             raise ValueError("media_ids cannot be empty")
         return v
 
+    @field_validator("media_ids")
+    @classmethod
+    def validate_unique(cls, v: list[int]) -> list[int]:
+        """media_ids must not contain duplicates."""
+        if len(v) != len(set(v)):
+            raise ValueError("media_ids must not contain duplicates")
+        return v
+
 
 class AvatarPresignRequest(BaseModel):
     """Request schema for obtaining a presigned URL for avatar upload."""
