@@ -16,6 +16,13 @@ from app.services.sms import (
     MockSMSService,
     get_sms_service,
 )
+from app.services.stats import (
+    decrement_likes,
+    get_capsule_stats,
+    increment_likes,
+    increment_unlocks,
+    record_view,
+)
 
 __all__ = [
     # Auth service
@@ -32,4 +39,10 @@ __all__ = [
     "MockSMSService",
     "AlibabaCloudSMSService",
     "get_sms_service",
+    # Stats service
+    "record_view",
+    "get_capsule_stats",
+    "increment_likes",
+    "decrement_likes",
+    "increment_unlocks",
 ]
