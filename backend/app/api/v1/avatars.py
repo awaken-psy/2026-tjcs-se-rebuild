@@ -22,6 +22,7 @@ from app.services.media import (
     get_avatar_presign_url,
     confirm_avatar_upload,
 )
+from app.services.rate_limit import enforce_rate_limit
 
 router = APIRouter(prefix="/users", tags=["avatars"])
 
@@ -41,6 +42,9 @@ async def presign_avatar(
     Per D-13: Reuses same presigned URL flow as capsule images.
     Per D-14: Path prefix is avatars/{user_id}/.
     """
+    # Enforce rate limit (per D-26: 20 requests/minute per user)
+    enforce_rate_limit(current_user.id, limit=20, window=60)
+
     minio_service = get_minio_service()
     upload_url, object_key, expires_at = await get_avatar_presign_url(
         user_id=current_user.id,

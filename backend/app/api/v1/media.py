@@ -34,6 +34,7 @@ from app.services.media import (
     verify_media_ownership,
 )
 from app.services.capsule import get_capsule_by_id, verify_ownership
+from app.services.rate_limit import enforce_rate_limit
 
 router = APIRouter(prefix="/media", tags=["media"])
 
@@ -75,6 +76,9 @@ async def presign_upload(
     Raises:
         HTTPException: 404 if capsule not found, 403 if not owner.
     """
+    # Enforce rate limit (per D-26: 20 requests/minute per user)
+    enforce_rate_limit(current_user.id, limit=20, window=60)
+
     # Verify capsule exists
     capsule = await get_capsule_by_id(db, capsule_id)
     if not capsule:
