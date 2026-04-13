@@ -1,0 +1,160 @@
+"""Capsule business logic service."""
+import json
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
+from app.schemas.capsule import CapsuleCreate, CapsuleUpdate
+
+
+async def create_capsule(
+    db: AsyncSession, user_id: int, data: CapsuleCreate
+) -> Capsule:
+    """
+    Create a new capsule at GPS location.
+
+    Per D-01: Capsules are created as drafts by default.
+    """
+    # Convert tags list to JSON string for SQLite compatibility
+    tags_json = json.dumps(data.tags) if data.tags else None
+
+    capsule = Capsule(
+        title=data.title,
+        content=data.content,
+        location=f"POINT({data.longitude} {data.latitude})",  # PostGIS POINT format
+        elevation=data.elevation,
+        geofence_radius=data.geofence_radius,
+        tags=tags_json,
+        visibility=data.visibility,
+        unlock_type=data.unlock_type,
+        unlock_at=data.unlock_at,
+        status=CapsuleStatus.draft,  # Per D-01: always created as draft
+        creator_id=user_id,
+    )
+    db.add(capsule)
+    await db.commit()
+    await db.refresh(capsule)
+    return capsule
+
+
+async def get_capsule_by_id(
+    db: AsyncSession, capsule_id: int, include_deleted: bool = False
+) -> Capsule | None:
+    """
+    Get a capsule by ID.
+
+    Per D-23: Soft deleted capsules are excluded by default.
+    """
+    query = select(Capsule).where(Capsule.id == capsule_id)
+
+    if not include_deleted:
+        query = query.where(Capsule.is_deleted == False)
+
+    result = await db.execute(query)
+    return result.scalar_one_or_none()
+
+
+async def get_capsules_by_user(
+    db: AsyncSession,
+    user_id: int,
+    status: CapsuleStatus | None = None,
+    include_deleted: bool = False,
+) -> list[Capsule]:
+    """
+    List capsules for a specific user.
+
+    Per D-02: Filter by status for draft/published separation.
+    """
+    query = select(Capsule).where(Capsule.creator_id == user_id)
+
+    if status is not None:
+        query = query.where(Capsule.status == status)
+
+    if not include_deleted:
+        query = query.where(Capsule.is_deleted == False)
+
+    query = query.order_by(Capsule.created_at.desc())
+    result = await db.execute(query)
+    return list(result.scalars().all())
+
+
+async def verify_ownership(capsule: Capsule, user_id: int) -> bool:
+    """Verify that the user owns the capsule."""
+    return capsule.creator_id == user_id
+
+
+async def verify_editable(capsule: Capsule) -> bool:
+    """
+    Verify that the capsule can be edited.
+
+    Per D-17, D-18, D-19: Only capsules with status != 'unlocked' can be edited.
+    """
+    return capsule.status != CapsuleStatus.unlocked
+
+
+async def update_capsule(
+    db: AsyncSession, capsule: Capsule, data: CapsuleUpdate
+) -> Capsule:
+    """
+    Update capsule fields.
+
+    Per D-17: All fields editable before unlock.
+    Per D-19: 403 if status == unlocked.
+    """
+    update_data = data.model_dump(exclude_unset=True)
+
+    # Handle location update if provided
+    if "latitude" in update_data or "longitude" in update_data:
+        lat = update_data.pop("latitude", None) or (
+            capsule.location.split()[1] if capsule.location else 0
+        )
+        lng = update_data.pop("longitude", None) or (
+            capsule.location.split()[0].replace("POINT(", "") if capsule.location else 0
+        )
+        capsule.location = f"POINT({lng} {lat})"
+
+    # Handle tags update (convert list to JSON string)
+    if "tags" in update_data and update_data["tags"] is not None:
+        update_data["tags"] = json.dumps(update_data["tags"])
+
+    # Update all provided fields
+    for field, value in update_data.items():
+        if hasattr(capsule, field):
+            setattr(capsule, field, value)
+
+    capsule.updated_at = datetime.utcnow()
+    await db.commit()
+    await db.refresh(capsule)
+    return capsule
+
+
+async def publish_capsule(db: AsyncSession, capsule: Capsule) -> Capsule:
+    """
+    Publish a draft capsule.
+
+    Per D-03, D-06: Immediate draft -> published transition.
+    """
+    if capsule.status != CapsuleStatus.draft:
+        raise ValueError(f"Cannot publish capsule with status '{capsule.status.value}'")
+
+    capsule.status = CapsuleStatus.published
+    capsule.updated_at = datetime.utcnow()
+    await db.commit()
+    await db.refresh(capsule)
+    return capsule
+
+
+async def soft_delete_capsule(db: AsyncSession, capsule: Capsule) -> Capsule:
+    """
+    Soft delete a capsule.
+
+    Per D-23, D-24: Sets is_deleted=True and deleted_at timestamp.
+    """
+    capsule.is_deleted = True
+    capsule.deleted_at = datetime.utcnow()
+    await db.commit()
+    await db.refresh(capsule)
+    return capsule

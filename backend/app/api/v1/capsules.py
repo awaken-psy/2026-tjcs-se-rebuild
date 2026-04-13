@@ -1,0 +1,317 @@
+"""Capsule CRUD API endpoints for capsule management."""
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps.auth import get_current_user
+from app.database import get_db
+from app.models.capsule import Capsule, CapsuleStatus
+from app.models.user import User
+from app.schemas.capsule import (
+    CapsuleCreate,
+    CapsuleListResponse,
+    CapsuleResponse,
+    CapsuleUpdate,
+)
+from app.schemas.user import ErrorResponse
+from app.services.capsule import (
+    create_capsule,
+    get_capsule_by_id,
+    get_capsules_by_user,
+    publish_capsule,
+    soft_delete_capsule,
+    update_capsule,
+    verify_editable,
+    verify_ownership,
+)
+
+router = APIRouter(prefix="/capsules", tags=["capsules"])
+
+
+@router.post(
+    "/",
+    response_model=CapsuleResponse,
+    status_code=201,
+    responses={
+        401: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
+    },
+)
+async def create_capsule_endpoint(
+    body: CapsuleCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleResponse:
+    """Create a new capsule at GPS location. Per D-01: created as draft."""
+    capsule = await create_capsule(db, current_user.id, body)
+    return await _build_response(capsule, db)
+
+
+@router.get(
+    "/",
+    response_model=CapsuleListResponse,
+    responses={401: {"model": ErrorResponse}},
+)
+async def list_capsules_endpoint(
+    status: CapsuleStatus | None = None,
+    page: int = 1,
+    page_size: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleListResponse:
+    """List user's capsules. Per D-02: filter by status for draft/published separation."""
+    capsules = await get_capsules_by_user(db, current_user.id, status=status)
+    # Pagination logic
+    total = len(capsules)
+    start = (page - 1) * page_size
+    end = start + page_size
+    items = [await _build_response(c, db) for c in capsules[start:end]]
+    return CapsuleListResponse(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get(
+    "/{capsule_id}",
+    response_model=CapsuleResponse,
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+    },
+)
+async def get_capsule_endpoint(
+    capsule_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleResponse:
+    """Get a single capsule by ID. Must be owner."""
+    capsule = await get_capsule_by_id(db, capsule_id)
+    if not capsule:
+        raise HTTPException(
+            status_code=404,
+            detail=ErrorResponse(
+                detail="Capsule not found",
+                code="CAPSULE_NOT_FOUND",
+            ).model_dump(),
+        )
+    # Verify ownership for private draft view
+    if not await verify_ownership(capsule, current_user.id):
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Not authorized to view this capsule",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+    return await _build_response(capsule, db)
+
+
+@router.patch(
+    "/{capsule_id}",
+    response_model=CapsuleResponse,
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+    },
+)
+async def update_capsule_endpoint(
+    capsule_id: int,
+    body: CapsuleUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleResponse:
+    """Update capsule content. Per D-17: only before unlock. Per D-19: 403 if unlocked."""
+    capsule = await get_capsule_by_id(db, capsule_id)
+    if not capsule:
+        raise HTTPException(
+            status_code=404,
+            detail=ErrorResponse(
+                detail="Capsule not found",
+                code="CAPSULE_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    # Verify ownership (security check)
+    if not await verify_ownership(capsule, current_user.id):
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Not authorized to modify this capsule",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+
+    # Verify editable - per D-17, D-18, D-19
+    if not await verify_editable(capsule):
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Cannot edit unlocked capsule",
+                code="CAPSULE_UNLOCKED",
+            ).model_dump(),
+        )
+
+    # Update capsule
+    updated = await update_capsule(db, capsule, body)
+    return await _build_response(updated, db)
+
+
+@router.post(
+    "/{capsule_id}/publish",
+    response_model=CapsuleResponse,
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        400: {"model": ErrorResponse},
+    },
+)
+async def publish_capsule_endpoint(
+    capsule_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleResponse:
+    """Publish a draft capsule. Per D-03, D-06: immediate draft -> published transition."""
+    capsule = await get_capsule_by_id(db, capsule_id)
+    if not capsule:
+        raise HTTPException(
+            status_code=404,
+            detail=ErrorResponse(
+                detail="Capsule not found",
+                code="CAPSULE_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    # Verify ownership
+    if not await verify_ownership(capsule, current_user.id):
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Not authorized to publish this capsule",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+
+    # Verify it's a draft
+    if capsule.status != CapsuleStatus.draft:
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                detail=f"Cannot publish capsule with status '{capsule.status.value}'",
+                code="INVALID_STATUS",
+            ).model_dump(),
+        )
+
+    # Publish
+    published = await publish_capsule(db, capsule)
+    return await _build_response(published, db)
+
+
+@router.delete(
+    "/{capsule_id}",
+    status_code=200,
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+    },
+)
+async def delete_capsule_endpoint(
+    capsule_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Soft delete capsule. Per D-23, D-24: sets is_deleted=True, deleted_at timestamp."""
+    capsule = await get_capsule_by_id(db, capsule_id, include_deleted=True)
+    if not capsule:
+        raise HTTPException(
+            status_code=404,
+            detail=ErrorResponse(
+                detail="Capsule not found",
+                code="CAPSULE_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    # Verify ownership
+    if not await verify_ownership(capsule, current_user.id):
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Not authorized to delete this capsule",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+
+    # Check if already deleted
+    if capsule.is_deleted:
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Capsule already deleted",
+                code="ALREADY_DELETED",
+            ).model_dump(),
+        )
+
+    # Soft delete
+    await soft_delete_capsule(db, capsule)
+    return {"detail": "Capsule deleted", "code": "CAPSULE_DELETED"}
+
+
+async def _extract_latitude(db: AsyncSession, capsule_id: int) -> float:
+    """Extract latitude from POINT geometry using ST_Y.
+
+    PostGIS stores POINT as (longitude, latitude) - ST_Y returns latitude.
+    """
+    result = await db.execute(
+        select(func.ST_Y(Capsule.location)).where(Capsule.id == capsule_id)
+    )
+    return result.scalar()
+
+
+async def _extract_longitude(db: AsyncSession, capsule_id: int) -> float:
+    """Extract longitude from POINT geometry using ST_X.
+
+    PostGIS stores POINT as (longitude, latitude) - ST_X returns longitude.
+    """
+    result = await db.execute(
+        select(func.ST_X(Capsule.location)).where(Capsule.id == capsule_id)
+    )
+    return result.scalar()
+
+
+async def _build_response(capsule: Capsule, db: AsyncSession) -> CapsuleResponse:
+    """Build response with extracted coordinates from PostGIS geometry."""
+    # Extract lat/lng from POINT geometry using ST_X and ST_Y
+    latitude = await _extract_latitude(db, capsule.id)
+    longitude = await _extract_longitude(db, capsule.id)
+
+    # Parse tags from JSON string (stored as string for SQLite compatibility)
+    import json
+    tags = None
+    if capsule.tags:
+        try:
+            tags = json.loads(capsule.tags) if isinstance(capsule.tags, str) else capsule.tags
+        except (json.JSONDecodeError, TypeError):
+            tags = None
+
+    return CapsuleResponse(
+        id=capsule.id,
+        title=capsule.title,
+        content=capsule.content,
+        latitude=latitude,
+        longitude=longitude,
+        elevation=capsule.elevation,
+        geofence_radius=capsule.geofence_radius,
+        tags=tags,
+        visibility=capsule.visibility,
+        unlock_type=capsule.unlock_type,
+        unlock_at=capsule.unlock_at,
+        status=capsule.status,
+        creator_id=capsule.creator_id,
+        views_count=capsule.views_count,
+        likes_count=capsule.likes_count,
+        unlocks_count=capsule.unlocks_count,
+        created_at=capsule.created_at,
+        updated_at=capsule.updated_at,
+    )

@@ -4,6 +4,10 @@ Tests CAPS-01 through CAPS-07 and MNG-01 through MNG-03.
 """
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.capsule import CapsuleStatus
 
 # --- CAPS-01: Create capsule at GPS location (GCJ-02) ---
 
@@ -321,3 +325,156 @@ async def test_statistics(auth_client: AsyncClient):
     assert data["stats"]["views_count"] == 0
     assert data["stats"]["likes_count"] == 0
     assert data["stats"]["unlocks_count"] == 0
+
+
+# --- D-19: Unlocked capsule editing protection ---
+
+
+@pytest.mark.asyncio
+async def test_update_unlocked_capsule_returns_403(auth_client: AsyncClient, db: AsyncSession):
+    """Updating unlocked capsule returns 403 with code CAPSULE_UNLOCKED. Per D-19."""
+    from app.database import engine
+
+    # Create capsule via API
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0},
+    )
+    assert create_resp.status_code == 201
+    capsule_id = create_resp.json()["id"]
+
+    # Directly set status to unlocked in DB (simulating Phase 5 unlock)
+    # This bypasses the API to test the edit protection logic
+    async with engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE capsules SET status = :status WHERE id = :id"),
+            {"status": CapsuleStatus.unlocked.value, "id": capsule_id},
+        )
+
+    # Try to update - must return 403 with CAPSULE_UNLOCKED
+    update_resp = await auth_client.patch(
+        f"/api/v1/capsules/{capsule_id}",
+        json={"title": "Hacked"},
+    )
+    assert update_resp.status_code == 403
+    # Check error code in response
+    error_data = update_resp.json()
+    assert error_data["code"] == "CAPSULE_UNLOCKED", f"Expected CAPSULE_UNLOCKED, got {error_data.get('code')}"
+
+
+# --- Additional ownership tests ---
+
+
+@pytest.mark.asyncio
+async def test_get_capsule_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
+    """Getting another user's capsule returns 403."""
+    # Create with first user
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0},
+    )
+    capsule_id = create_resp.json()["id"]
+
+    # Register second user
+    await client.post(
+        "/api/v1/auth/register/email",
+        json={"email": "second@example.com", "password": "pass123"},
+    )
+
+    # Try to get with second user
+    get_resp = await client.get(f"/api/v1/capsules/{capsule_id}")
+    assert get_resp.status_code == 403
+    assert get_resp.json()["code"] == "NOT_OWNER"
+
+
+@pytest.mark.asyncio
+async def test_update_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
+    """Updating another user's capsule returns 403."""
+    # Create with first user
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0},
+    )
+    capsule_id = create_resp.json()["id"]
+
+    # Register second user
+    await client.post(
+        "/api/v1/auth/register/email",
+        json={"email": "second@example.com", "password": "pass123"},
+    )
+
+    # Try to update with second user
+    update_resp = await client.patch(
+        f"/api/v1/capsules/{capsule_id}",
+        json={"title": "Hacked"},
+    )
+    assert update_resp.status_code == 403
+    assert update_resp.json()["code"] == "NOT_OWNER"
+
+
+@pytest.mark.asyncio
+async def test_publish_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
+    """Publishing another user's capsule returns 403."""
+    # Create with first user
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0},
+    )
+    capsule_id = create_resp.json()["id"]
+
+    # Register second user
+    await client.post(
+        "/api/v1/auth/register/email",
+        json={"email": "second@example.com", "password": "pass123"},
+    )
+
+    # Try to publish with second user
+    publish_resp = await client.post(f"/api/v1/capsules/{capsule_id}/publish")
+    assert publish_resp.status_code == 403
+    assert publish_resp.json()["code"] == "NOT_OWNER"
+
+
+@pytest.mark.asyncio
+async def test_publish_already_published_returns_400(auth_client: AsyncClient):
+    """Publishing an already published capsule returns 400."""
+    # Create and publish
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0},
+    )
+    capsule_id = create_resp.json()["id"]
+
+    publish_resp = await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+    assert publish_resp.status_code == 200
+
+    # Try to publish again
+    publish_again = await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+    assert publish_again.status_code == 400
+    assert publish_again.json()["code"] == "INVALID_STATUS"
+
+
+@pytest.mark.asyncio
+async def test_get_capsule_not_found_returns_404(auth_client: AsyncClient):
+    """Getting non-existent capsule returns 404."""
+    get_resp = await auth_client.get("/api/v1/capsules/99999")
+    assert get_resp.status_code == 404
+    assert get_resp.json()["code"] == "CAPSULE_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_update_capsule_not_found_returns_404(auth_client: AsyncClient):
+    """Updating non-existent capsule returns 404."""
+    update_resp = await auth_client.patch(
+        "/api/v1/capsules/99999",
+        json={"title": "Updated"},
+    )
+    assert update_resp.status_code == 404
+    assert update_resp.json()["code"] == "CAPSULE_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_delete_capsule_not_found_returns_404(auth_client: AsyncClient):
+    """Deleting non-existent capsule returns 404."""
+    delete_resp = await auth_client.delete("/api/v1/capsules/99999")
+    assert delete_resp.status_code == 404
+    assert delete_resp.json()["code"] == "CAPSULE_NOT_FOUND"

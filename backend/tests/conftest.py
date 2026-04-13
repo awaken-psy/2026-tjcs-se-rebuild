@@ -23,6 +23,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
     """Create async client and clean database before each test."""
     # Clean database before test using app's engine
     async with engine.begin() as conn:
+        await conn.execute(text("DELETE FROM capsules"))
         await conn.execute(text("DELETE FROM users"))
 
     # Reset SMS service codes for clean state
@@ -38,6 +39,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
 
     # Clean database after test
     async with engine.begin() as conn:
+        await conn.execute(text("DELETE FROM capsules"))
         await conn.execute(text("DELETE FROM users"))
 
     # Dispose engine to release connections for next test
