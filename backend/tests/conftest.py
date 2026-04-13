@@ -88,6 +88,24 @@ async def auth_client(client: AsyncClient, test_user_data: dict) -> AsyncClient:
 
 
 @pytest.fixture
+async def second_auth_client() -> AsyncGenerator[AsyncClient, None]:
+    """Register a second test user and return a SEPARATE client with its own auth cookies.
+
+    This fixture creates a completely independent AsyncClient so that cookie-based
+    auth sessions do not collide with the primary auth_client. Use in ownership
+    tests where two distinct authenticated users are needed simultaneously.
+    """
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        # Register second user with this client
+        await ac.post(
+            "/api/v1/auth/register/email",
+            json={"email": "second@example.com", "password": "secondPass123"},
+        )
+        yield ac
+
+
+@pytest.fixture
 async def admin_client(client: AsyncClient, test_user_data: dict) -> AsyncClient:
     """Register a user, escalate to admin role, and return client with auth cookies."""
     response = await client.post("/api/v1/auth/register/email", json=test_user_data)

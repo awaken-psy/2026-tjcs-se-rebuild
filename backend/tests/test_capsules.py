@@ -287,7 +287,7 @@ async def test_soft_delete(auth_client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_delete_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
+async def test_delete_not_owner_returns_403(auth_client: AsyncClient, second_auth_client: AsyncClient):
     """Deleting another user's capsule returns 403."""
     create_resp = await auth_client.post(
         "/api/v1/capsules",
@@ -295,13 +295,7 @@ async def test_delete_not_owner_returns_403(auth_client: AsyncClient, client: As
     )
     capsule_id = create_resp.json()["id"]
 
-    # Register second user
-    await client.post(
-        "/api/v1/auth/register/email",
-        json={"email": "second@example.com", "password": "pass123"},
-    )
-
-    delete_resp = await client.delete(f"/api/v1/capsules/{capsule_id}")
+    delete_resp = await second_auth_client.delete(f"/api/v1/capsules/{capsule_id}")
     assert delete_resp.status_code == 403
     assert delete_resp.json()["code"] == "NOT_OWNER"
 
@@ -366,7 +360,7 @@ async def test_update_unlocked_capsule_returns_403(auth_client: AsyncClient, db:
 
 
 @pytest.mark.asyncio
-async def test_get_capsule_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
+async def test_get_capsule_not_owner_returns_403(auth_client: AsyncClient, second_auth_client: AsyncClient):
     """Getting another user's capsule returns 403."""
     # Create with first user
     create_resp = await auth_client.post(
@@ -375,20 +369,14 @@ async def test_get_capsule_not_owner_returns_403(auth_client: AsyncClient, clien
     )
     capsule_id = create_resp.json()["id"]
 
-    # Register second user
-    await client.post(
-        "/api/v1/auth/register/email",
-        json={"email": "second@example.com", "password": "pass123"},
-    )
-
     # Try to get with second user
-    get_resp = await client.get(f"/api/v1/capsules/{capsule_id}")
+    get_resp = await second_auth_client.get(f"/api/v1/capsules/{capsule_id}")
     assert get_resp.status_code == 403
     assert get_resp.json()["code"] == "NOT_OWNER"
 
 
 @pytest.mark.asyncio
-async def test_update_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
+async def test_update_not_owner_returns_403(auth_client: AsyncClient, second_auth_client: AsyncClient):
     """Updating another user's capsule returns 403."""
     # Create with first user
     create_resp = await auth_client.post(
@@ -397,14 +385,8 @@ async def test_update_not_owner_returns_403(auth_client: AsyncClient, client: As
     )
     capsule_id = create_resp.json()["id"]
 
-    # Register second user
-    await client.post(
-        "/api/v1/auth/register/email",
-        json={"email": "second@example.com", "password": "pass123"},
-    )
-
     # Try to update with second user
-    update_resp = await client.patch(
+    update_resp = await second_auth_client.patch(
         f"/api/v1/capsules/{capsule_id}",
         json={"title": "Hacked"},
     )
@@ -413,7 +395,7 @@ async def test_update_not_owner_returns_403(auth_client: AsyncClient, client: As
 
 
 @pytest.mark.asyncio
-async def test_publish_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
+async def test_publish_not_owner_returns_403(auth_client: AsyncClient, second_auth_client: AsyncClient):
     """Publishing another user's capsule returns 403."""
     # Create with first user
     create_resp = await auth_client.post(
@@ -422,14 +404,8 @@ async def test_publish_not_owner_returns_403(auth_client: AsyncClient, client: A
     )
     capsule_id = create_resp.json()["id"]
 
-    # Register second user
-    await client.post(
-        "/api/v1/auth/register/email",
-        json={"email": "second@example.com", "password": "pass123"},
-    )
-
     # Try to publish with second user
-    publish_resp = await client.post(f"/api/v1/capsules/{capsule_id}/publish")
+    publish_resp = await second_auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
     assert publish_resp.status_code == 403
     assert publish_resp.json()["code"] == "NOT_OWNER"
 
