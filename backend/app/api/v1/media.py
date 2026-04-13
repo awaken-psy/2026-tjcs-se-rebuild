@@ -266,7 +266,7 @@ async def check_media_access(media: MediaRef, user: User, db: AsyncSession) -> b
     # Friends-only: friend check deferred to Phase 7 (D-12)
     if capsule.visibility == Visibility.friends:
         # TODO: Check friendship in Phase 7
-        return capsule.creator_id == user.id
+        return False  # Temporarily deny until Phase 7 friendship logic is added
 
     # Private: only owner
     return False
