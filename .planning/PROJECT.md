@@ -34,13 +34,17 @@
 - [x] 胶囊软删除（30天保留期）
 - [x] 访问统计追踪（查看、点赞、解锁计数）
 
+**Phase 04: Media Upload** — 媒体上传完成
+- [x] 用户可上传头像
+- [x] 胶囊内容支持图片上传（最多9张，JPEG/PNG）
+- [x] MinIO 对象存储集成（presigned URL 流程）
+- [x] 图片速率限制（20次/分钟）
+- [x] 孤儿媒体清理任务（每日凌晨3点）
+
 ### Active
 
 **用户资料**
-- [ ] 用户可查看和编辑个人资料
-
-**胶囊图片**
-- [ ] 胶囊内容支持图片上传（最多9张）
+- [ ] 用户可查看和编辑个人资料（头像已完成，显示名称延后）
 
 **胶囊解锁与浏览**
 - [ ] 时间触发：到达指定日期后自动解锁
@@ -122,4 +126,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-13 after Phase 03 completion*
+*Last updated: 2026-04-14 after Phase 04 completion*
