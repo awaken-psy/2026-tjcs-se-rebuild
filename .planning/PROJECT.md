@@ -12,23 +12,35 @@
 
 ### Validated
 
-(None yet — ship to validate)
+**Phase 01: Foundation** — 基础架构搭建完成
+- [x] Docker Compose 开发环境配置
+- [x] PostgreSQL + PostGIS 数据库初始化
+- [x] FastAPI 项目骨架与 Swagger 文档
+- [x] GitHub Actions CI/CD 流水线
+
+**Phase 02: Auth & Identity** — 认证系统完成
+- [x] 用户可用邮箱/密码注册与登录
+- [x] JWT 认证与会话保持
+- [x] 区分普通用户和管理员角色
+
+**Phase 03: Capsule Core** — 胶囊核心功能完成
+- [x] 用户可在当前 GPS 位置创建时光胶囊
+- [x] 胶囊内容支持文字（图片延后 Phase 4）
+- [x] 用户可设置胶囊标题、标签
+- [x] 用户可设置胶囊可见性（私有 / 好友可见 / 校园公开）
+- [x] 用户可设置解锁条件（时间触发 / 地点触发 / 无条件）
+- [x] 支持草稿保存与二次编辑
+- [x] 胶囊编辑（解锁前可编辑所有字段）
+- [x] 胶囊软删除（30天保留期）
+- [x] 访问统计追踪（查看、点赞、解锁计数）
 
 ### Active
 
-**用户账号**
-- [ ] 用户可用邮箱/密码注册与登录
+**用户资料**
 - [ ] 用户可查看和编辑个人资料
-- [ ] 支持 JWT 认证与会话保持
-- [ ] 区分普通用户和管理员角色
 
-**胶囊创建**
-- [ ] 用户可在当前 GPS 位置创建时光胶囊
-- [ ] 胶囊内容支持文字和图片（最多9张）
-- [ ] 用户可设置胶囊标题、标签
-- [ ] 用户可设置胶囊可见性（私有 / 好友可见 / 校园公开）
-- [ ] 用户可设置解锁条件（时间触发 / 地点触发 / 无条件）
-- [ ] 支持草稿保存与二次编辑
+**胶囊图片**
+- [ ] 胶囊内容支持图片上传（最多9张）
 
 **胶囊解锁与浏览**
 - [ ] 时间触发：到达指定日期后自动解锁
@@ -110,4 +122,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-12 after initialization*
+*Last updated: 2026-04-13 after Phase 03 completion*
