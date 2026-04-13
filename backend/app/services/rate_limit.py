@@ -2,6 +2,12 @@
 
 Per D-26: Rate limit presigned URL endpoints to 20 requests/minute per user.
 Uses an in-memory sliding window approach to avoid external dependencies.
+
+NOTE: This implementation uses process-local storage (module-level dict).
+In multi-worker deployments (e.g. uvicorn --workers N), each worker process
+enforces its own independent rate limit, effectively multiplying the allowed
+requests by N. For production multi-worker deployments, replace with a
+shared backend such as Redis.
 """
 
 import threading
@@ -40,6 +46,11 @@ def check_rate_limit(user_id: int, limit: int = 20, window: int = 60) -> bool:
             ts for ts in _rate_limit_storage[user_id]
             if ts > cutoff
         ]
+
+        # Remove empty keys to prevent memory leak
+        if not _rate_limit_storage[user_id]:
+            del _rate_limit_storage[user_id]
+            return True
 
         # Check limit
         if len(_rate_limit_storage[user_id]) >= limit:
