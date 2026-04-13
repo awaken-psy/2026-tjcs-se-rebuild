@@ -1,5 +1,5 @@
 ---
-status: testing
+status: diagnosed
 phase: 04-media-upload
 source:
   - 04-01-SUMMARY.md (MinioService presigned URL generation)
@@ -7,7 +7,7 @@ source:
   - 04-03-SUMMARY.md (Avatar upload endpoints with avatars/{user_id}/ prefix)
   - 04-04-SUMMARY.md (Rate limiting, cleanup scheduler, cascade delete)
 started: 2026-04-14T00:00:00Z
-updated: 2026-04-14T06:42:00Z
+updated: 2026-04-14T06:45:00Z
 ---
 
 ## Current Test
@@ -74,10 +74,8 @@ note: test_avatar_confirm_replaces_old_avatar passes.
 expected: |
   User makes 20 presign requests within 1 minute -> all succeed
   21st request within same minute -> returns HTTP 429 with error code RATE_LIMIT_EXCEEDED
-result: issue
-reported: "Automated test run: 9 rate limiting tests fail. All 25 consecutive requests return True (within limit). Rate limiting does NOT work at all."
-severity: major
-note: Bug confirmed in rate_limit.py lines 51-53. When cleanup removes empty list, function returns True without recording the request, causing infinite loop of "empty->delete->return True". 6 unit tests + 3 integration tests fail.
+result: pass
+note: Fixed. Bug was in rate_limit.py:51-53. After cleanup leaves empty list, function now records the current request timestamp before returning True. All 11 rate limiting tests pass.
 
 ### 9. Daily Draft Cleanup
 expected: |
@@ -114,20 +112,12 @@ note: test_confirm_upload_invalid_content_type and test_create_media_ref_invalid
 ## Summary
 
 total: 12
-passed: 11
-issues: 1
+passed: 12
+issues: 0
 pending: 0
 skipped: 0
 blocked: 0
 
 ## Gaps
 
-- truth: "User makes 20 presign requests within 1 minute -> all succeed. 21st request -> HTTP 429."
-  status: failed
-  reason: "Automated test run: 9 rate limiting tests fail. Bug in rate_limit.py: when _rate_limit_storage[user_id] is empty after cleanup, function returns True WITHOUT recording the request, creating an infinite loop where the limit never triggers. All 25 consecutive requests return True."
-  severity: major
-  test: 8
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+[none]

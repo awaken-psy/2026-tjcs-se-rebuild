@@ -47,9 +47,9 @@ def check_rate_limit(user_id: int, limit: int = 20, window: int = 60) -> bool:
             if ts > cutoff
         ]
 
-        # Remove empty keys to prevent memory leak
+        # If empty after cleanup, record first request in new window
         if not _rate_limit_storage[user_id]:
-            del _rate_limit_storage[user_id]
+            _rate_limit_storage[user_id].append(now)
             return True
 
         # Check limit
