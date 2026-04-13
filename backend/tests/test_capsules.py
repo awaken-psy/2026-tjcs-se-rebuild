@@ -1,0 +1,323 @@
+"""
+Phase 3: Capsule Core - Test Suite
+Tests CAPS-01 through CAPS-07 and MNG-01 through MNG-03.
+"""
+import pytest
+from httpx import AsyncClient
+
+# --- CAPS-01: Create capsule at GPS location (GCJ-02) ---
+
+
+@pytest.mark.asyncio
+async def test_create_capsule(auth_client: AsyncClient):
+    """Create capsule at GPS location. Per D-01: created as draft."""
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={
+            "title": "Test Capsule",
+            "content": "Test content",
+            "latitude": 39.9,
+            "longitude": 116.4,
+            "geofence_radius": 100.0,
+            "visibility": "private",
+            "unlock_type": "none",
+        },
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["title"] == "Test Capsule"
+    assert data["status"] == "draft"
+    assert "id" in data
+
+
+@pytest.mark.asyncio
+async def test_create_capsule_requires_auth(client: AsyncClient):
+    """Creating capsule requires authentication."""
+    response = await client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0},
+    )
+    assert response.status_code == 401
+
+
+# --- CAPS-02: Text content (2000 chars) ---
+
+
+@pytest.mark.asyncio
+async def test_content_validation(auth_client: AsyncClient):
+    """Title 200 chars, content 2000 chars. Per D-29, D-30."""
+    # Title max 200
+    long_title = "x" * 201
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": long_title, "latitude": 0, "longitude": 0},
+    )
+    assert response.status_code == 422
+
+    # Title max 200 - valid
+    valid_title = "x" * 200
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": valid_title, "latitude": 0, "longitude": 0},
+    )
+    assert response.status_code == 201
+
+    # Content max 2000
+    long_content = "x" * 2001
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Valid", "content": long_content, "latitude": 0, "longitude": 0},
+    )
+    assert response.status_code == 422
+
+    # Content max 2000 - valid
+    valid_content = "x" * 2000
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Valid", "content": valid_content, "latitude": 0, "longitude": 0},
+    )
+    assert response.status_code == 201
+
+
+# --- CAPS-03: Title and tags ---
+
+
+@pytest.mark.asyncio
+async def test_title_tags_validation(auth_client: AsyncClient):
+    """Title and tags validation. Per D-26: max 10 tags."""
+    # Tags max 10
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={
+            "title": "Test",
+            "latitude": 0,
+            "longitude": 0,
+            "tags": ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11"],
+        },
+    )
+    assert response.status_code == 422
+
+    # Tags max 10 - valid
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={
+            "title": "Test",
+            "latitude": 0,
+            "longitude": 0,
+            "tags": ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10"],
+        },
+    )
+    assert response.status_code == 201
+
+
+# --- CAPS-07: Geofence radius 100-1000m ---
+
+
+@pytest.mark.asyncio
+async def test_geofence_validation(auth_client: AsyncClient):
+    """Geofence radius 100-1000m. Per D-09, D-10."""
+    # Below minimum
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0, "geofence_radius": 50.0},
+    )
+    assert response.status_code == 422
+
+    # Above maximum
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0, "geofence_radius": 1500.0},
+    )
+    assert response.status_code == 422
+
+    # Valid range
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0, "geofence_radius": 500.0},
+    )
+    assert response.status_code == 201
+
+
+# --- CAPS-04: Visibility options ---
+
+
+@pytest.mark.asyncio
+async def test_visibility_options(auth_client: AsyncClient):
+    """Visibility: private/friends/public. Per D-15."""
+    for visibility in ["private", "friends", "public"]:
+        response = await auth_client.post(
+            "/api/v1/capsules",
+            json={
+                "title": "Test",
+                "latitude": 0,
+                "longitude": 0,
+                "visibility": visibility,
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["visibility"] == visibility
+
+
+# --- CAPS-05: Unlock conditions ---
+
+
+@pytest.mark.asyncio
+async def test_unlock_conditions(auth_client: AsyncClient):
+    """Unlock conditions: time/location/none. Per D-12, D-13, D-14."""
+    from datetime import datetime, timedelta
+
+    # unlock_type = "none"
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={
+            "title": "Test",
+            "latitude": 0,
+            "longitude": 0,
+            "unlock_type": "none",
+        },
+    )
+    assert response.status_code == 201
+
+    # unlock_type = "time" requires unlock_at
+    future_time = (datetime.utcnow() + timedelta(days=30)).isoformat()
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={
+            "title": "Test",
+            "latitude": 0,
+            "longitude": 0,
+            "unlock_type": "time",
+            "unlock_at": future_time,
+        },
+    )
+    assert response.status_code == 201
+
+    # unlock_type = "location"
+    response = await auth_client.post(
+        "/api/v1/capsules",
+        json={
+            "title": "Test",
+            "latitude": 0,
+            "longitude": 0,
+            "unlock_type": "location",
+        },
+    )
+    assert response.status_code == 201
+
+
+# --- CAPS-06: Draft workflow ---
+
+
+@pytest.mark.asyncio
+async def test_draft_workflow(auth_client: AsyncClient):
+    """Draft save and publish. Per D-01, D-02, D-06."""
+    # Create - should be draft
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Draft Test", "latitude": 0, "longitude": 0},
+    )
+    assert create_resp.status_code == 201
+    assert create_resp.json()["status"] == "draft"
+    capsule_id = create_resp.json()["id"]
+
+    # List drafts only
+    drafts_resp = await auth_client.get("/api/v1/capsules?status=draft")
+    assert drafts_resp.status_code == 200
+    assert any(c["id"] == capsule_id for c in drafts_resp.json()["items"])
+
+    # Publish
+    publish_resp = await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+    assert publish_resp.status_code == 200
+    assert publish_resp.json()["status"] == "published"
+
+    # List published
+    published_resp = await auth_client.get("/api/v1/capsules?status=published")
+    assert published_resp.status_code == 200
+    assert any(c["id"] == capsule_id for c in published_resp.json()["items"])
+
+
+# --- MNG-01: Edit before unlock ---
+
+
+@pytest.mark.asyncio
+async def test_edit_before_unlock(auth_client: AsyncClient):
+    """Update capsule before unlock. Per D-17."""
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Original", "latitude": 0, "longitude": 0},
+    )
+    capsule_id = create_resp.json()["id"]
+
+    update_resp = await auth_client.patch(
+        f"/api/v1/capsules/{capsule_id}",
+        json={"title": "Updated"},
+    )
+    assert update_resp.status_code == 200
+    assert update_resp.json()["title"] == "Updated"
+
+
+# --- MNG-02: Soft delete ---
+
+
+@pytest.mark.asyncio
+async def test_soft_delete(auth_client: AsyncClient):
+    """Soft delete capsule. Per D-23, D-24."""
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "To Delete", "latitude": 0, "longitude": 0},
+    )
+    capsule_id = create_resp.json()["id"]
+
+    delete_resp = await auth_client.delete(f"/api/v1/capsules/{capsule_id}")
+    assert delete_resp.status_code == 200
+    assert delete_resp.json()["code"] == "CAPSULE_DELETED"
+
+    # Verify not in list
+    list_resp = await auth_client.get("/api/v1/capsules")
+    assert not any(c["id"] == capsule_id for c in list_resp.json()["items"])
+
+    # Verify 403 on re-delete
+    delete_again = await auth_client.delete(f"/api/v1/capsules/{capsule_id}")
+    assert delete_again.status_code == 403
+    assert delete_again.json()["code"] == "ALREADY_DELETED"
+
+
+@pytest.mark.asyncio
+async def test_delete_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
+    """Deleting another user's capsule returns 403."""
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Test", "latitude": 0, "longitude": 0},
+    )
+    capsule_id = create_resp.json()["id"]
+
+    # Register second user
+    await client.post(
+        "/api/v1/auth/register/email",
+        json={"email": "second@example.com", "password": "pass123"},
+    )
+
+    delete_resp = await client.delete(f"/api/v1/capsules/{capsule_id}")
+    assert delete_resp.status_code == 403
+    assert delete_resp.json()["code"] == "NOT_OWNER"
+
+
+# --- MNG-03: Statistics ---
+
+
+@pytest.mark.asyncio
+async def test_statistics(auth_client: AsyncClient):
+    """View access statistics. Per MNG-03, D-20, D-21."""
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Stats Test", "latitude": 0, "longitude": 0},
+    )
+    capsule_id = create_resp.json()["id"]
+
+    stats_resp = await auth_client.get(f"/api/v1/capsules/{capsule_id}/stats")
+    assert stats_resp.status_code == 200
+    data = stats_resp.json()
+    assert data["capsule_id"] == capsule_id
+    assert data["stats"]["views_count"] == 0
+    assert data["stats"]["likes_count"] == 0
+    assert data["stats"]["unlocks_count"] == 0
