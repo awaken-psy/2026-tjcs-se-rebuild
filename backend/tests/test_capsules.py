@@ -478,3 +478,48 @@ async def test_delete_capsule_not_found_returns_404(auth_client: AsyncClient):
     delete_resp = await auth_client.delete("/api/v1/capsules/99999")
     assert delete_resp.status_code == 404
     assert delete_resp.json()["code"] == "CAPSULE_NOT_FOUND"
+
+
+# --- Pagination validation (03-06 gap closure) ---
+
+
+@pytest.mark.asyncio
+async def test_list_capsules_page_zero_returns_422(auth_client: AsyncClient):
+    """Page parameter must be >= 1. Returns 422 for page=0."""
+    response = await auth_client.get("/api/v1/capsules?page=0")
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_list_capsules_page_negative_returns_422(auth_client: AsyncClient):
+    """Page parameter must be >= 1. Returns 422 for page=-1."""
+    response = await auth_client.get("/api/v1/capsules?page=-1")
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_list_capsules_page_exceeds_max_returns_422(auth_client: AsyncClient):
+    """Page parameter must be <= 100. Returns 422 for page=101."""
+    response = await auth_client.get("/api/v1/capsules?page=101")
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_list_capsules_page_size_zero_returns_422(auth_client: AsyncClient):
+    """Page_size parameter must be >= 1. Returns 422 for page_size=0."""
+    response = await auth_client.get("/api/v1/capsules?page_size=0")
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_list_capsules_page_size_exceeds_max_returns_422(auth_client: AsyncClient):
+    """Page_size parameter must be <= 100. Returns 422 for page_size=101."""
+    response = await auth_client.get("/api/v1/capsules?page_size=101")
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_list_capsules_valid_pagination_succeeds(auth_client: AsyncClient):
+    """Valid pagination parameters should return 200."""
+    response = await auth_client.get("/api/v1/capsules?page=1&page_size=20")
+    assert response.status_code == 200

@@ -1,6 +1,6 @@
 """Capsule CRUD API endpoints for capsule management."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,8 +61,8 @@ async def create_capsule_endpoint(
 )
 async def list_capsules_endpoint(
     status: CapsuleStatus | None = None,
-    page: int = 1,
-    page_size: int = 20,
+    page: int = Query(1, ge=1, le=100, description="Page number"),
+    page_size: int = Query(20, ge=1, le=100, description="Items per page"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CapsuleListResponse:
