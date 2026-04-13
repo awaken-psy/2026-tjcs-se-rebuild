@@ -280,10 +280,10 @@ async def test_soft_delete(auth_client: AsyncClient):
     list_resp = await auth_client.get("/api/v1/capsules")
     assert not any(c["id"] == capsule_id for c in list_resp.json()["items"])
 
-    # Verify 403 on re-delete
+    # Verify 409 on re-delete
     delete_again = await auth_client.delete(f"/api/v1/capsules/{capsule_id}")
-    assert delete_again.status_code == 403
-    assert delete_again.json()["code"] == "ALREADY_DELETED"
+    assert delete_again.status_code == 409
+    assert delete_again.json()["detail"]["code"] == "ALREADY_DELETED"
 
 
 @pytest.mark.asyncio
@@ -297,10 +297,7 @@ async def test_delete_not_owner_returns_403(auth_client: AsyncClient, second_aut
 
     delete_resp = await second_auth_client.delete(f"/api/v1/capsules/{capsule_id}")
     assert delete_resp.status_code == 403
-    assert delete_resp.json()["code"] == "NOT_OWNER"
-
-
-# --- MNG-03: Statistics ---
+    assert delete_resp.json()["detail"]["code"] == "NOT_OWNER"
 
 
 @pytest.mark.asyncio
@@ -325,7 +322,7 @@ async def test_statistics(auth_client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_update_unlocked_capsule_returns_403(auth_client: AsyncClient, db: AsyncSession):
+async def test_update_unlocked_capsule_returns_403(auth_client: AsyncClient):
     """Updating unlocked capsule returns 403 with code CAPSULE_UNLOCKED. Per D-19."""
     from app.database import engine
 
@@ -353,7 +350,7 @@ async def test_update_unlocked_capsule_returns_403(auth_client: AsyncClient, db:
     assert update_resp.status_code == 403
     # Check error code in response
     error_data = update_resp.json()
-    assert error_data["code"] == "CAPSULE_UNLOCKED", f"Expected CAPSULE_UNLOCKED, got {error_data.get('code')}"
+    assert error_data["detail"]["code"] == "CAPSULE_UNLOCKED", f"Expected CAPSULE_UNLOCKED, got {error_data['detail'].get('code')}"
 
 
 # --- Additional ownership tests ---
@@ -372,7 +369,7 @@ async def test_get_capsule_not_owner_returns_403(auth_client: AsyncClient, secon
     # Try to get with second user
     get_resp = await second_auth_client.get(f"/api/v1/capsules/{capsule_id}")
     assert get_resp.status_code == 403
-    assert get_resp.json()["code"] == "NOT_OWNER"
+    assert get_resp.json()["detail"]["code"] == "NOT_OWNER"
 
 
 @pytest.mark.asyncio
@@ -391,7 +388,7 @@ async def test_update_not_owner_returns_403(auth_client: AsyncClient, second_aut
         json={"title": "Hacked"},
     )
     assert update_resp.status_code == 403
-    assert update_resp.json()["code"] == "NOT_OWNER"
+    assert update_resp.json()["detail"]["code"] == "NOT_OWNER"
 
 
 @pytest.mark.asyncio
@@ -407,7 +404,7 @@ async def test_publish_not_owner_returns_403(auth_client: AsyncClient, second_au
     # Try to publish with second user
     publish_resp = await second_auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
     assert publish_resp.status_code == 403
-    assert publish_resp.json()["code"] == "NOT_OWNER"
+    assert publish_resp.json()["detail"]["code"] == "NOT_OWNER"
 
 
 @pytest.mark.asyncio
@@ -426,7 +423,7 @@ async def test_publish_already_published_returns_400(auth_client: AsyncClient):
     # Try to publish again
     publish_again = await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
     assert publish_again.status_code == 400
-    assert publish_again.json()["code"] == "INVALID_STATUS"
+    assert publish_again.json()["detail"]["code"] == "INVALID_STATUS"
 
 
 @pytest.mark.asyncio
@@ -434,7 +431,7 @@ async def test_get_capsule_not_found_returns_404(auth_client: AsyncClient):
     """Getting non-existent capsule returns 404."""
     get_resp = await auth_client.get("/api/v1/capsules/99999")
     assert get_resp.status_code == 404
-    assert get_resp.json()["code"] == "CAPSULE_NOT_FOUND"
+    assert get_resp.json()["detail"]["code"] == "CAPSULE_NOT_FOUND"
 
 
 @pytest.mark.asyncio
@@ -445,7 +442,7 @@ async def test_update_capsule_not_found_returns_404(auth_client: AsyncClient):
         json={"title": "Updated"},
     )
     assert update_resp.status_code == 404
-    assert update_resp.json()["code"] == "CAPSULE_NOT_FOUND"
+    assert update_resp.json()["detail"]["code"] == "CAPSULE_NOT_FOUND"
 
 
 @pytest.mark.asyncio
@@ -453,7 +450,7 @@ async def test_delete_capsule_not_found_returns_404(auth_client: AsyncClient):
     """Deleting non-existent capsule returns 404."""
     delete_resp = await auth_client.delete("/api/v1/capsules/99999")
     assert delete_resp.status_code == 404
-    assert delete_resp.json()["code"] == "CAPSULE_NOT_FOUND"
+    assert delete_resp.json()["detail"]["code"] == "CAPSULE_NOT_FOUND"
 
 
 # --- Pagination validation (03-06 gap closure) ---

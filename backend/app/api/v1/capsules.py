@@ -267,7 +267,7 @@ async def delete_capsule_endpoint(
     # Check if already deleted
     if capsule.is_deleted:
         raise HTTPException(
-            status_code=403,
+            status_code=409,
             detail=ErrorResponse(
                 detail="Capsule already deleted",
                 code="ALREADY_DELETED",
