@@ -67,7 +67,7 @@ Plans:
   3. User can save a capsule as draft and resume editing it later
   4. User can edit capsule content, tags, and visibility before unlock, and delete their own capsule (with confirmation)
   5. User can view access statistics for their capsules (views, likes, unlocks) and reply to comments on their capsules
-**Plans**: 6 plans (3 feature + 3 gap closure)
+**Plans**: 7 plans (6 feature + 1 gap closure)
 
 Plans:
 - [x] 03-01-PLAN.md — Model updates, Alembic migration, Pydantic schemas, service layer
@@ -76,6 +76,7 @@ Plans:
 - [x] 03-04-PLAN.md — CR-01: Fix PostgreSQL-specific pg_insert in stats.py (gap closure)
 - [x] 03-05-PLAN.md — CR-02: Fix Geometry .split() in capsule.py (gap closure)
 - [x] 03-06-PLAN.md — Warning fixes: pagination validation, decrement_likes zero guard (gap closure)
+- [ ] 03-07-PLAN.md — UAT gap fixes: verify_editable logic, test fixture isolation, error format, 409 status (gap closure)
 
 ### Phase 4: Media Upload
 **Goal**: Users can attach images to capsules and upload avatars via presigned URL flow
@@ -148,7 +149,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Foundation | 4/4 | ✓ Completed | 2026-04-12 |
 | 2. Auth & Identity | 3/3 | ✓ Completed | 2026-04-13 |
-| 3. Capsule Core | 0/6 | ○ Ready | - |
+| 3. Capsule Core | 6/7 | In Progress | - |
 | 4. Media Upload | 0/? | ○ Not Started | - |
 | 5. Unlock & Push | 0/? | ○ Not Started | - |
 | 6. Map & Discovery | 0/? | ○ Not Started | - |
