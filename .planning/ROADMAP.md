@@ -76,18 +76,24 @@ Plans:
 - [x] 03-04-PLAN.md — CR-01: Fix PostgreSQL-specific pg_insert in stats.py (gap closure)
 - [x] 03-05-PLAN.md — CR-02: Fix Geometry .split() in capsule.py (gap closure)
 - [x] 03-06-PLAN.md — Warning fixes: pagination validation, decrement_likes zero guard (gap closure)
-- [ ] 03-07-PLAN.md — UAT gap fixes: verify_editable logic, test fixture isolation, error format, 409 status (gap closure)
+- [x] 03-07-PLAN.md — UAT gap fixes: verify_editable logic, test fixture isolation, error format, 409 status (gap closure)
 
 ### Phase 4: Media Upload
 **Goal**: Users can attach images to capsules and upload avatars via presigned URL flow
 **Depends on**: Phase 3
-**Requirements**: CAPS-02 (image portion)
+**Requirements**: CAPS-02 (image portion), PROF-01 (avatar upload portion)
 **Success Criteria** (what must be TRUE):
   1. User can attach up to 9 JPEG/PNG images to a capsule via presigned PUT URLs; FastAPI never holds image bytes
   2. Images are compressed client-side (max 1920px, quality 0.7) before upload with a 5MB per-image server-side limit enforced
   3. User can upload and display an avatar image using the same presigned URL flow
   4. Capsule detail view displays all attached images in a gallery
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — MinIO service layer with async wrappers and media schemas
+- [ ] 04-02-PLAN.md — Capsule media API (presign, confirm, list, delete, reorder, get-URL)
+- [ ] 04-03-PLAN.md — Avatar upload API (presign, confirm, User.avatar_url update)
+- [ ] 04-04-PLAN.md — Rate limiting, cascade delete, and daily cleanup scheduler
 
 ### Phase 5: Unlock & Push
 **Goal**: Capsules unlock on schedule or at location, and users are notified -- the core emotional loop works end-to-end
@@ -147,11 +153,11 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 4/4 | ✓ Completed | 2026-04-12 |
-| 2. Auth & Identity | 3/3 | ✓ Completed | 2026-04-13 |
+| 1. Foundation | 4/4 | Completed | 2026-04-12 |
+| 2. Auth & Identity | 3/3 | Completed | 2026-04-13 |
 | 3. Capsule Core | 6/7 | In Progress | - |
-| 4. Media Upload | 0/? | ○ Not Started | - |
-| 5. Unlock & Push | 0/? | ○ Not Started | - |
-| 6. Map & Discovery | 0/? | ○ Not Started | - |
-| 7. Social & Friends | 0/? | ○ Not Started | - |
-| 8. Admin Dashboard | 0/? | ○ Not Started | - |
+| 4. Media Upload | 0/4 | Not Started | - |
+| 5. Unlock & Push | 0/? | Not Started | - |
+| 6. Map & Discovery | 0/? | Not Started | - |
+| 7. Social & Friends | 0/? | Not Started | - |
+| 8. Admin Dashboard | 0/? | Not Started | - |
