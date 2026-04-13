@@ -18,14 +18,21 @@ if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
-@pytest.fixture
-async def client() -> AsyncGenerator[AsyncClient, None]:
-    """Create async client and clean database before each test."""
-    # Clean database before test using app's engine
-    async with engine.begin() as conn:
+async def _clean_db() -> None:
+    """Clean all test tables. Uses raw connection to avoid transaction conflicts."""
+    async with engine.connect() as conn:
+        # Disable autocommit and run in transaction
         await conn.execute(text("DELETE FROM capsule_views"))
         await conn.execute(text("DELETE FROM capsules"))
         await conn.execute(text("DELETE FROM users"))
+        await conn.commit()
+
+
+@pytest.fixture
+async def client() -> AsyncGenerator[AsyncClient, None]:
+    """Create async client and clean database before each test."""
+    # Clean database before test
+    await _clean_db()
 
     # Reset SMS service codes for clean state
     if _sms_service_instance is not None:
@@ -39,12 +46,8 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
         yield ac
 
     # Clean database after test
-    async with engine.begin() as conn:
-        await conn.execute(text("DELETE FROM capsule_views"))
-        await conn.execute(text("DELETE FROM capsules"))
-        await conn.execute(text("DELETE FROM users"))
-
-    # Dispose engine to release connections for next test
+    await _clean_db()
+    # Dispose engine to release connections after each test
     await engine.dispose()
 
 

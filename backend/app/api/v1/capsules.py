@@ -36,7 +36,7 @@ router = APIRouter(prefix="/capsules", tags=["capsules"])
 
 
 @router.post(
-    "/",
+    "",
     response_model=CapsuleResponse,
     status_code=201,
     responses={
@@ -55,7 +55,7 @@ async def create_capsule_endpoint(
 
 
 @router.get(
-    "/",
+    "",
     response_model=CapsuleListResponse,
     responses={401: {"model": ErrorResponse}},
 )
