@@ -67,12 +67,11 @@ async def list_capsules_endpoint(
     db: AsyncSession = Depends(get_db),
 ) -> CapsuleListResponse:
     """List user's capsules. Per D-02: filter by status for draft/published separation."""
-    capsules = await get_capsules_by_user(db, current_user.id, status=status)
-    # Pagination logic
-    total = len(capsules)
-    start = (page - 1) * page_size
-    end = start + page_size
-    items = [await _build_response(c, db) for c in capsules[start:end]]
+    offset = (page - 1) * page_size
+    capsules, total = await get_capsules_by_user(
+        db, current_user.id, status=status, offset=offset, limit=page_size
+    )
+    items = [await _build_response(c, db) for c in capsules]
     return CapsuleListResponse(items=items, total=total, page=page, page_size=page_size)
 
 

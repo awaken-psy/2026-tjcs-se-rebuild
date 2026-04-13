@@ -1,7 +1,7 @@
 ---
 phase: 03
 slug: capsule-core
-status: draft
+status: final
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-04-13
@@ -38,15 +38,15 @@ created: 2026-04-13
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 03-01-01 | 01 | 0 | CAPS-01 to MNG-03 | — | Test stubs | unit | `pytest tests/test_capsules.py -x` | W0 | pending |
-| 03-01-02 | 01 | 0 | D-24 | — | deleted_at Mapped annotation | unit | `python -c "from app.models.capsule import Capsule; ..."` | W0 | pending |
-| 03-01-03 | 01 | 0 | D-12, D-13 | — | @model_validator cross-field | unit | `python -c "from app.schemas.capsule import CapsuleCreate; ..."` | W0 | pending |
-| 03-02-01 | 02 | 1 | CAPS-06 | T-03-06 | Ownership enforced | unit | `pytest tests/test_capsules.py::test_create_capsule -x` | W0 | pending |
-| 03-02-02 | 02 | 1 | MNG-01 | T-03-10 | Status check on PATCH | unit | `pytest tests/test_capsules.py::test_update_unlocked_capsule_returns_403 -x` | W0 | pending |
-| 03-02-03 | 02 | 1 | MNG-02 | T-03-07 | Ownership on DELETE | unit | `pytest tests/test_capsules.py::test_soft_delete -x` | W0 | pending |
-| 03-03-01 | 03 | 2 | MNG-03 | T-03-12 | Stats ownership check | unit | `pytest tests/test_stats.py::test_stats_for_owned_capsule -x` | W0 | pending |
-| 03-03-02 | 03 | 2 | D-20, D-22 | T-03-13 | Debounce on view count | unit | `pytest tests/test_stats.py::test_view_count_debounce -x` | W0 | pending |
-| 03-03-03 | 03 | 2 | D-21 | — | Immediate likes/unlocks | unit | `pytest tests/test_stats.py::test_like_increments_immediately -x` | W0 | pending |
+| 03-01-01 | 01 | 0 | CAPS-01 to MNG-03 | — | Test stubs | unit | `pytest tests/test_capsules.py -x` | W0 | green |
+| 03-01-02 | 01 | 0 | D-24 | — | deleted_at Mapped annotation | unit | `python -c "from app.models.capsule import Capsule; ..."` | W0 | green |
+| 03-01-03 | 01 | 0 | D-12, D-13 | — | @model_validator cross-field | unit | `python -c "from app.schemas.capsule import CapsuleCreate; ..."` | W0 | green |
+| 03-02-01 | 02 | 1 | CAPS-06 | T-03-06 | Ownership enforced | unit | `pytest tests/test_capsules.py::test_create_capsule -x` | W0 | green |
+| 03-02-02 | 02 | 1 | MNG-01 | T-03-10 | Status check on PATCH | unit | `pytest tests/test_capsules.py::test_update_unlocked_capsule_returns_403 -x` | W0 | green |
+| 03-02-03 | 02 | 1 | MNG-02 | T-03-07 | Ownership on DELETE | unit | `pytest tests/test_capsules.py::test_soft_delete -x` | W0 | green |
+| 03-03-01 | 03 | 2 | MNG-03 | T-03-12 | Stats ownership check | unit | `pytest tests/test_stats.py::test_stats_for_owned_capsule -x` | W0 | green |
+| 03-03-02 | 03 | 2 | D-20, D-22 | T-03-13 | Debounce on view count | unit | `pytest tests/test_stats.py::test_view_count_debounce -x` | W0 | green |
+| 03-03-03 | 03 | 2 | D-21 | — | Immediate likes/unlocks | unit | `pytest tests/test_stats.py::test_like_increments_immediately -x` | W0 | green |
 
 *Status: pending / green / red / flaky*
 
@@ -94,4 +94,4 @@ created: 2026-04-13
 - [x] `nyquist_compliant: true` set in frontmatter
 - [x] `wave_0_complete: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** passed

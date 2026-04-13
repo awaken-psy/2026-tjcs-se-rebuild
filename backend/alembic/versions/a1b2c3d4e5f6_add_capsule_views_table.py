@@ -28,17 +28,19 @@ def upgrade() -> None:
         sa.Column("capsule_id", sa.Integer(), nullable=False),
         sa.Column(
             "viewed_at",
-            sa.DateTime(),
+            sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.ForeignKeyConstraint(
             ["user_id"],
             ["users.id"],
+            ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
             ["capsule_id"],
             ["capsules.id"],
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint(
@@ -48,7 +50,15 @@ def upgrade() -> None:
         ),
     )
 
+    # Explicit index for stats queries filtering by capsule_id
+    op.create_index(
+        "idx_capsule_views_capsule_id",
+        "capsule_views",
+        ["capsule_id"],
+    )
+
 
 def downgrade() -> None:
     """Downgrade schema: remove capsule_views table."""
+    op.drop_index("idx_capsule_views_capsule_id", "capsule_views")
     op.drop_table("capsule_views")

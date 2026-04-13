@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 from geoalchemy2 import WKTElement
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
 from app.schemas.capsule import CapsuleCreate, CapsuleUpdate
@@ -63,11 +62,14 @@ async def get_capsules_by_user(
     user_id: int,
     status: CapsuleStatus | None = None,
     include_deleted: bool = False,
-) -> list[Capsule]:
+    offset: int = 0,
+    limit: int = 20,
+) -> tuple[list[Capsule], int]:
     """
-    List capsules for a specific user.
+    List capsules for a specific user with database-level pagination.
 
     Per D-02: Filter by status for draft/published separation.
+    Returns (capsules, total_count).
     """
     query = select(Capsule).where(Capsule.creator_id == user_id)
 
@@ -77,9 +79,15 @@ async def get_capsules_by_user(
     if not include_deleted:
         query = query.where(Capsule.is_deleted == False)
 
-    query = query.order_by(Capsule.created_at.desc())
+    # Count total matching records
+    count_query = select(func.count()).select_from(query.subquery())
+    total_result = await db.execute(count_query)
+    total = total_result.scalar_one()
+
+    # Apply pagination at database level
+    query = query.order_by(Capsule.created_at.desc()).offset(offset).limit(limit)
     result = await db.execute(query)
-    return list(result.scalars().all())
+    return list(result.scalars().all()), total
 
 
 async def verify_ownership(capsule: Capsule, user_id: int) -> bool:

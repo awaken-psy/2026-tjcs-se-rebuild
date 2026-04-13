@@ -100,12 +100,3 @@ async def admin_client(client: AsyncClient, test_user_data: dict) -> AsyncClient
             await db.refresh(user)
 
     return client
-
-
-# --- Capsule test fixtures ---
-
-
-@pytest.fixture
-async def capsule_client(auth_client: AsyncClient) -> AsyncClient:
-    """Client with a pre-created capsule."""
-    yield auth_client

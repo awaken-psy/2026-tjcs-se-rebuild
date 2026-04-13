@@ -19,7 +19,7 @@ class CapsuleView(Base):
         Integer, ForeignKey("capsules.id"), nullable=False
     )
     viewed_at = mapped_column(
-        DateTime, server_default=func.now(), nullable=False
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
     # Unique constraint: one record per user-capsule pair (updated on re-view)
