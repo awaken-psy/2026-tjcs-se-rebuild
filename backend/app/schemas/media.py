@@ -84,6 +84,14 @@ class AvatarPresignRequest(BaseModel):
     filename: str
     content_type: Literal["image/jpeg", "image/png"]
 
+    @field_validator("filename")
+    @classmethod
+    def validate_filename(cls, v: str) -> str:
+        """Reject path traversal attempts (security - defense in depth)."""
+        if "/" in v or "\\" in v or ".." in v:
+            raise ValueError("Invalid filename")
+        return v
+
 
 class AvatarConfirmRequest(BaseModel):
     """Request schema to confirm avatar upload."""
