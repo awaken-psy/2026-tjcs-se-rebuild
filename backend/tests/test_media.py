@@ -437,7 +437,7 @@ async def test_avatar_confirm_endpoint(auth_client: AsyncClient):
     """POST /users/me/avatar/confirm updates User.avatar_url."""
     object_key = "avatars/1/test-avatar.jpg"
 
-    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+    with patch("app.api.v1.avatars.get_minio_service") as mock_minio_getter:
         mock_minio = AsyncMock()
         mock_minio.stat_object = AsyncMock(
             return_value=MockObjectStat(size=1024, content_type="image/jpeg")
@@ -460,7 +460,7 @@ async def test_avatar_confirm_replaces_old_avatar(auth_client: AsyncClient):
     """Old avatar is deleted when a new one is uploaded."""
     # First upload: set avatar_url
     first_key = "avatars/1/first-avatar.jpg"
-    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+    with patch("app.api.v1.avatars.get_minio_service") as mock_minio_getter:
         mock_minio = AsyncMock()
         mock_minio.stat_object = AsyncMock(
             return_value=MockObjectStat(size=1024, content_type="image/jpeg")
@@ -477,7 +477,7 @@ async def test_avatar_confirm_replaces_old_avatar(auth_client: AsyncClient):
 
     # Second upload: should delete old avatar
     second_key = "avatars/1/second-avatar.jpg"
-    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+    with patch("app.api.v1.avatars.get_minio_service") as mock_minio_getter:
         mock_minio = AsyncMock()
         mock_minio.stat_object = AsyncMock(
             return_value=MockObjectStat(size=2048, content_type="image/png")
@@ -500,7 +500,7 @@ async def test_avatar_confirm_replaces_old_avatar(auth_client: AsyncClient):
 @pytest.mark.asyncio
 async def test_avatar_confirm_file_not_uploaded(auth_client: AsyncClient):
     """POST /users/me/avatar/confirm returns 400 for non-existent file."""
-    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+    with patch("app.api.v1.avatars.get_minio_service") as mock_minio_getter:
         mock_minio = AsyncMock()
         mock_minio.stat_object = AsyncMock(return_value=None)  # File not uploaded
         mock_minio_getter.return_value = mock_minio
@@ -518,7 +518,7 @@ async def test_avatar_confirm_file_not_uploaded(auth_client: AsyncClient):
 @pytest.mark.asyncio
 async def test_avatar_confirm_file_too_large(auth_client: AsyncClient):
     """POST /users/me/avatar/confirm returns 400 for oversized file."""
-    with patch("app.services.media.get_minio_service") as mock_minio_getter:
+    with patch("app.api.v1.avatars.get_minio_service") as mock_minio_getter:
         mock_minio = AsyncMock()
         mock_minio.stat_object = AsyncMock(
             return_value=MockObjectStat(size=6 * 1024 * 1024, content_type="image/jpeg")
