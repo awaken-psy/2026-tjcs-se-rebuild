@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps.auth import get_current_user
 from app.database import get_db
-from app.models.capsule import Capsule, CapsuleStatus
+from app.models.capsule import Capsule, CapsuleStatus, Visibility
 from app.models.user import User
 from app.schemas.capsule import (
     CapsuleCreate,
@@ -14,6 +14,7 @@ from app.schemas.capsule import (
     CapsuleResponse,
     CapsuleUpdate,
 )
+from app.schemas.stats import CapsuleStatsResponse
 from app.schemas.user import ErrorResponse
 from app.services.capsule import (
     create_capsule,
@@ -24,6 +25,11 @@ from app.services.capsule import (
     update_capsule,
     verify_editable,
     verify_ownership,
+)
+from app.services.stats import (
+    get_capsule_stats,
+    increment_likes,
+    record_view,
 )
 
 router = APIRouter(prefix="/capsules", tags=["capsules"])
@@ -84,7 +90,12 @@ async def get_capsule_endpoint(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CapsuleResponse:
-    """Get a single capsule by ID. Must be owner."""
+    """Get a single capsule by ID.
+
+    Owner can always view.
+    Non-owner can view public capsules (view tracking applies).
+    Private/friends capsules require ownership.
+    """
     capsule = await get_capsule_by_id(db, capsule_id)
     if not capsule:
         raise HTTPException(
@@ -94,16 +105,27 @@ async def get_capsule_endpoint(
                 code="CAPSULE_NOT_FOUND",
             ).model_dump(),
         )
-    # Verify ownership for private draft view
-    if not await verify_ownership(capsule, current_user.id):
-        raise HTTPException(
-            status_code=403,
-            detail=ErrorResponse(
-                detail="Not authorized to view this capsule",
-                code="NOT_OWNER",
-            ).model_dump(),
-        )
-    return await _build_response(capsule, db)
+
+    is_owner = await verify_ownership(capsule, current_user.id)
+
+    # Owner can always view
+    if is_owner:
+        return await _build_response(capsule, db)
+
+    # Non-owner can view public capsules with view tracking
+    if capsule.visibility == Visibility.public:
+        # Record view with debounce for public capsules
+        await record_view(db, current_user.id, capsule_id)
+        return await _build_response(capsule, db)
+
+    # Non-owner, non-public: forbidden
+    raise HTTPException(
+        status_code=403,
+        detail=ErrorResponse(
+            detail="Not authorized to view this capsule",
+            code="NOT_OWNER",
+        ).model_dump(),
+    )
 
 
 @router.patch(
@@ -256,6 +278,82 @@ async def delete_capsule_endpoint(
     # Soft delete
     await soft_delete_capsule(db, capsule)
     return {"detail": "Capsule deleted", "code": "CAPSULE_DELETED"}
+
+
+@router.get(
+    "/{capsule_id}/stats",
+    response_model=CapsuleStatsResponse,
+    responses={
+        401: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+    },
+)
+async def get_capsule_stats_endpoint(
+    capsule_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleStatsResponse:
+    """Get statistics for a capsule. Only owner can view. Per MNG-03."""
+    capsule = await get_capsule_by_id(db, capsule_id)
+    if not capsule:
+        raise HTTPException(
+            status_code=404,
+            detail=ErrorResponse(
+                detail="Capsule not found",
+                code="CAPSULE_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    # Verify ownership
+    if not await verify_ownership(capsule, current_user.id):
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Not authorized to view statistics",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+
+    stats = await get_capsule_stats(db, capsule_id)
+    return CapsuleStatsResponse(
+        capsule_id=capsule_id,
+        title=capsule.title,
+        stats=stats,
+    )
+
+
+@router.post(
+    "/{capsule_id}/like",
+    response_model=CapsuleStatsResponse,
+    responses={
+        401: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+    },
+)
+async def like_capsule_endpoint(
+    capsule_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleStatsResponse:
+    """Increment capsule like count. Per D-21: immediate update."""
+    capsule = await get_capsule_by_id(db, capsule_id)
+    if not capsule:
+        raise HTTPException(
+            status_code=404,
+            detail=ErrorResponse(
+                detail="Capsule not found",
+                code="CAPSULE_NOT_FOUND",
+            ).model_dump(),
+        )
+
+    await increment_likes(db, capsule_id)
+    stats = await get_capsule_stats(db, capsule_id)
+    return CapsuleStatsResponse(
+        capsule_id=capsule_id,
+        title=capsule.title,
+        stats=stats,
+    )
 
 
 async def _extract_latitude(db: AsyncSession, capsule_id: int) -> float:
