@@ -1,8 +1,9 @@
 """Capsule business logic service."""
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
-from sqlalchemy import select
+from geoalchemy2 import WKTElement
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -24,7 +25,7 @@ async def create_capsule(
     capsule = Capsule(
         title=data.title,
         content=data.content,
-        location=f"POINT({data.longitude} {data.latitude})",  # PostGIS POINT format
+        location=WKTElement(f"POINT({data.longitude} {data.latitude})", srid=4326),
         elevation=data.elevation,
         geofence_radius=data.geofence_radius,
         tags=tags_json,
@@ -108,13 +109,23 @@ async def update_capsule(
 
     # Handle location update if provided
     if "latitude" in update_data or "longitude" in update_data:
-        lat = update_data.pop("latitude", None) or (
-            capsule.location.split()[1] if capsule.location else 0
+        # Extract current lat/lng from PostGIS Geometry using ST_Y/ST_X
+        # PostGIS stores POINT(longitude latitude), ST_Y gives latitude, ST_X gives longitude
+        result = await db.execute(
+            select(
+                func.ST_Y(Capsule.location),
+                func.ST_X(Capsule.location),
+            ).where(Capsule.id == capsule.id)
         )
-        lng = update_data.pop("longitude", None) or (
-            capsule.location.split()[0].replace("POINT(", "") if capsule.location else 0
-        )
-        capsule.location = f"POINT({lng} {lat})"
+        row = result.one()
+        current_lat = row[0] or 0.0
+        current_lng = row[1] or 0.0
+
+        lat = update_data.pop("latitude", current_lat)
+        lng = update_data.pop("longitude", current_lng)
+
+        # Update geometry with new coordinates
+        capsule.location = WKTElement(f"POINT({lng} {lat})", srid=4326)
 
     # Handle tags update (convert list to JSON string)
     if "tags" in update_data and update_data["tags"] is not None:
@@ -125,7 +136,7 @@ async def update_capsule(
         if hasattr(capsule, field):
             setattr(capsule, field, value)
 
-    capsule.updated_at = datetime.utcnow()
+    capsule.updated_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(capsule)
     return capsule
@@ -141,7 +152,7 @@ async def publish_capsule(db: AsyncSession, capsule: Capsule) -> Capsule:
         raise ValueError(f"Cannot publish capsule with status '{capsule.status.value}'")
 
     capsule.status = CapsuleStatus.published
-    capsule.updated_at = datetime.utcnow()
+    capsule.updated_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(capsule)
     return capsule
@@ -154,7 +165,7 @@ async def soft_delete_capsule(db: AsyncSession, capsule: Capsule) -> Capsule:
     Per D-23, D-24: Sets is_deleted=True and deleted_at timestamp.
     """
     capsule.is_deleted = True
-    capsule.deleted_at = datetime.utcnow()
+    capsule.deleted_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(capsule)
     return capsule
