@@ -90,10 +90,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 04-01-PLAN.md — MinIO service layer with async wrappers and media schemas
-- [ ] 04-02-PLAN.md — Capsule media API (presign, confirm, list, delete, reorder, get-URL)
-- [ ] 04-03-PLAN.md — Avatar upload API (presign, confirm, User.avatar_url update)
-- [ ] 04-04-PLAN.md — Rate limiting, cascade delete, and daily cleanup scheduler
+- [x] 04-01-PLAN.md — MinIO service layer with async wrappers and media schemas
+- [x] 04-02-PLAN.md — Capsule media API (presign, confirm, list, delete, reorder, get-URL)
+- [x] 04-03-PLAN.md — Avatar upload API (presign, confirm, User.avatar_url update)
+- [x] 04-04-PLAN.md — Rate limiting, cascade delete, and daily cleanup scheduler
 
 ### Phase 5: Unlock & Push
 **Goal**: Capsules unlock on schedule or at location, and users are notified -- the core emotional loop works end-to-end
