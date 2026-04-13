@@ -668,7 +668,7 @@ async def update_capsule_endpoint(
 | A2 | PostgreSQL ARRAY is sufficient for tags (vs JSONB) | Don't Hand-Roll | Complex tag queries would need JSONB |
 | A3 | Database timestamp sufficient for view count debounce (vs Redis) | Standard Stack | Scale issues if many concurrent users |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **GCJ-02 vs WGS-84 for Distance Calculations**
    - What we know: SRID 4326 stores WGS-84 coordinates; GCJ-02 is China's offset coordinate system
@@ -804,7 +804,7 @@ async def update_capsule_endpoint(
 | Pitfalls | HIGH | Documented with PostGIS best practices |
 | Database Migration | HIGH | Alembic patterns documented with code examples |
 
-### Open Questions
+### Open Questions (RESOLVED)
 1. GCJ-02 vs WGS-84 for distance calculations - recommend store as-is, document for frontend
 2. View count debounce - recommend database timestamp table approach
 
