@@ -98,7 +98,15 @@ async def decrement_likes(
     db: AsyncSession,
     capsule_id: int,
 ) -> None:
-    """Decrement likes_count (when user unlikes)."""
+    """Decrement likes_count (when user unlikes). Guard against negative values."""
+    # Check current count before decrementing
+    result = await db.execute(
+        select(Capsule.likes_count).where(Capsule.id == capsule_id)
+    )
+    current = result.scalar_one_or_none()
+    if current is None or current <= 0:
+        return  # Guard: don't decrement below zero
+
     await db.execute(
         update(Capsule)
         .where(Capsule.id == capsule_id)

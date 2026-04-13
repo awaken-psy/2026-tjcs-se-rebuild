@@ -336,7 +336,10 @@ async def like_capsule_endpoint(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CapsuleStatsResponse:
-    """Increment capsule like count. Per D-21: immediate update."""
+    """Increment capsule like count. Per D-21: immediate update.
+
+    Note: Duplicate check and unlike functionality deferred to Phase 7 (SOCL-01).
+    """
     capsule = await get_capsule_by_id(db, capsule_id)
     if not capsule:
         raise HTTPException(
