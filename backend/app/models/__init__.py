@@ -4,6 +4,7 @@ from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
 from app.models.capsule_view import CapsuleView
 from app.models.comment import Comment
 from app.models.device_token import DeviceToken, Platform
+from app.models.friendship import Friendship, FriendshipStatus
 from app.models.like import Like
 from app.models.media_ref import MediaRef
 from app.models.report import Report, ReportStatus
@@ -26,4 +27,6 @@ __all__ = [
     "ReportStatus",
     "DeviceToken",
     "Platform",
+    "Friendship",
+    "FriendshipStatus",
 ]

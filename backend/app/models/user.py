@@ -58,3 +58,18 @@ class User(Base):
     bookmarks = relationship(
         "Bookmark", back_populates="user", cascade="all, delete-orphan", lazy="selectin"
     )
+    # Friendship relationships (bidirectional)
+    friendships_requested = relationship(
+        "Friendship",
+        foreign_keys="Friendship.requester_id",
+        back_populates="requester",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    friendships_received = relationship(
+        "Friendship",
+        foreign_keys="Friendship.accepter_id",
+        back_populates="accepter",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
