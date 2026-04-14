@@ -58,6 +58,20 @@ async def lifespan(app: FastAPI):
         replace_existing=True,
     )
 
+    # Heatmap precomputation (per D-12: every 5 minutes)
+    from app.services.heatmap import compute_heatmap, initialize_heatmap
+
+    # Initialize heatmap cache on startup
+    await initialize_heatmap()
+
+    scheduler.add_job(
+        compute_heatmap,
+        CronTrigger(minute="*/5"),  # Every 5 minutes
+        id="heatmap_compute",
+        name="Precompute heatmap density grid",
+        replace_existing=True,
+    )
+
     scheduler.start()
 
     # Ensure MinIO bucket exists (per RESEARCH.md pitfall 4)
