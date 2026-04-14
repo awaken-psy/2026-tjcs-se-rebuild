@@ -25,6 +25,7 @@ async def _clean_db() -> None:
     async with engine.connect() as conn:
         # Disable autocommit and run in transaction
         await conn.execute(text("DELETE FROM capsule_views"))
+        await conn.execute(text("DELETE FROM friendships"))
         await conn.execute(text("DELETE FROM capsules"))
         await conn.execute(text("DELETE FROM users"))
         await conn.commit()
