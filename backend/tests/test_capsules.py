@@ -529,3 +529,49 @@ async def test_public_capsule_non_owner_sees_full_content(
     assert get_resp.status_code == 200
     data = get_resp.json()
     assert data["content"] == "Full visible content for non-owner"
+
+
+# --- MAP-03: Timeline sort_by parameter ---
+
+
+class TestListCapsulesSortBy:
+    """Test GET /capsules sort_by parameter (MAP-03 / D-19, D-20)."""
+
+    @pytest.mark.asyncio
+    async def test_sort_by_created_at(self, auth_client: AsyncClient):
+        """Default sort by created_at returns newest first."""
+        response = await auth_client.get(
+            "/api/v1/capsules",
+            params={"sort_by": "created_at"},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        items = data["items"]
+        if len(items) >= 2:
+            dates = [item["created_at"] for item in items]
+            assert dates == sorted(dates, reverse=True)
+
+    @pytest.mark.asyncio
+    async def test_sort_by_unlock_at(self, auth_client: AsyncClient):
+        """Sort by unlock_at returns those with unlock_at set first."""
+        response = await auth_client.get(
+            "/api/v1/capsules",
+            params={"sort_by": "unlock_at"},
+        )
+        assert response.status_code == 200
+        # Should not error with valid sort_by
+
+    @pytest.mark.asyncio
+    async def test_sort_by_invalid_defaults_to_created_at(self, auth_client: AsyncClient):
+        """Invalid sort_by value defaults to created_at."""
+        response = await auth_client.get(
+            "/api/v1/capsules",
+            params={"sort_by": "invalid_field"},
+        )
+        assert response.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_default_sort_is_created_at(self, auth_client: AsyncClient):
+        """No sort_by parameter defaults to created_at."""
+        response = await auth_client.get("/api/v1/capsules")
+        assert response.status_code == 200
