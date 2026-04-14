@@ -36,6 +36,28 @@ async def lifespan(app: FastAPI):
         name="Cleanup old draft capsules and media",
         replace_existing=True,
     )
+
+    # Time-triggered unlock check (per D-04: every minute)
+    from app.services.unlock import time_unlock_check
+
+    async def scheduled_time_unlock():
+        """Run time unlock check every minute."""
+        async with AsyncSessionLocal() as db:
+            try:
+                stats = await time_unlock_check(db)
+                if stats["unlocked_count"] > 0:
+                    print(f"Time unlock completed: {stats}")
+            except Exception as e:
+                print(f"Time unlock check failed: {e}")
+
+    scheduler.add_job(
+        scheduled_time_unlock,
+        CronTrigger(minute="*"),
+        id="time_unlock_check",
+        name="Check and unlock time-triggered capsules",
+        replace_existing=True,
+    )
+
     scheduler.start()
 
     # Ensure MinIO bucket exists (per RESEARCH.md pitfall 4)
