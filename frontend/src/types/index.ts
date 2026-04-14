@@ -66,3 +66,28 @@ export interface Report {
   status: 'pending' | 'reviewed' | 'resolved';
   created_at: string;
 }
+
+// Friendship types for friend management (D-13, D-14, D-15, D-18)
+export type FriendshipStatus = 'pending' | 'accepted' | 'rejected';
+
+export interface UserInfo {
+  id: number;
+  display_name: string | null;
+  avatar_url: string | null;
+}
+
+export interface Friendship {
+  id: number;
+  requester_id: number;
+  accepter_id: number;
+  status: FriendshipStatus;
+  created_at: string;
+  user_info?: UserInfo;
+}
+
+export interface FriendListResponse {
+  items: Friendship[];
+  total: number;
+  page: number;
+  page_size: number;
+}
