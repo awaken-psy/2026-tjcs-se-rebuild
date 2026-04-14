@@ -1,6 +1,7 @@
 import asyncio
 import sys
 from collections.abc import AsyncGenerator
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import engine
 from app.main import app
+from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
 from app.models.user import User, UserRole
 from app.services.auth import _token_blacklist
 from app.services.sms import _sms_service_instance
@@ -121,3 +123,102 @@ async def admin_client(client: AsyncClient, test_user_data: dict) -> AsyncClient
             await db.refresh(user)
 
     return client
+
+
+# Map test fixtures
+
+
+@pytest.fixture
+async def capsule_in_bbox(auth_client: AsyncClient) -> int:
+    """Create a published capsule within test bbox."""
+    from geoalchemy2 import WKTElement
+
+    async with AsyncSession(engine) as db:
+        resp = await auth_client.get("/api/v1/users/me")
+        user_id = resp.json()["id"]
+        capsule = Capsule(
+            title="Test Capsule in Bbox",
+            content="Test content",
+            location=WKTElement("POINT(116.35 39.95)", srid=4326),
+            visibility=Visibility.public,
+            status=CapsuleStatus.published,
+            unlock_type=UnlockType.none,
+            creator_id=user_id,
+        )
+        db.add(capsule)
+        await db.commit()
+        await db.refresh(capsule)
+        return capsule.id
+
+
+@pytest.fixture
+async def capsule_with_tags(auth_client: AsyncClient) -> int:
+    """Create a capsule with specific tags."""
+    import json
+
+    from geoalchemy2 import WKTElement
+
+    async with AsyncSession(engine) as db:
+        resp = await auth_client.get("/api/v1/users/me")
+        user_id = resp.json()["id"]
+        capsule = Capsule(
+            title="Capsule with Tags",
+            content="Tagged content",
+            location=WKTElement("POINT(116.35 39.95)", srid=4326),
+            tags=json.dumps(["graduation", "memory", "campus"]),
+            visibility=Visibility.public,
+            status=CapsuleStatus.published,
+            unlock_type=UnlockType.none,
+            creator_id=user_id,
+        )
+        db.add(capsule)
+        await db.commit()
+        await db.refresh(capsule)
+        return capsule.id
+
+
+@pytest.fixture
+async def capsule_published(auth_client: AsyncClient) -> int:
+    """Create a published capsule."""
+    from geoalchemy2 import WKTElement
+
+    async with AsyncSession(engine) as db:
+        resp = await auth_client.get("/api/v1/users/me")
+        user_id = resp.json()["id"]
+        capsule = Capsule(
+            title="Published Capsule",
+            content="Public content",
+            location=WKTElement("POINT(116.35 39.95)", srid=4326),
+            visibility=Visibility.public,
+            status=CapsuleStatus.published,
+            unlock_type=UnlockType.none,
+            creator_id=user_id,
+        )
+        db.add(capsule)
+        await db.commit()
+        await db.refresh(capsule)
+        return capsule.id
+
+
+@pytest.fixture
+async def capsule_unlocked(auth_client: AsyncClient) -> int:
+    """Create an unlocked capsule."""
+    from geoalchemy2 import WKTElement
+
+    async with AsyncSession(engine) as db:
+        resp = await auth_client.get("/api/v1/users/me")
+        user_id = resp.json()["id"]
+        capsule = Capsule(
+            title="Unlocked Capsule",
+            content="Unlocked content",
+            location=WKTElement("POINT(116.36 39.96)", srid=4326),
+            visibility=Visibility.public,
+            status=CapsuleStatus.unlocked,
+            unlock_type=UnlockType.time,
+            unlock_at=datetime.now(timezone.utc) - timedelta(days=1),
+            creator_id=user_id,
+        )
+        db.add(capsule)
+        await db.commit()
+        await db.refresh(capsule)
+        return capsule.id
