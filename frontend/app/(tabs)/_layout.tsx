@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function TabLayout() {
   return (
@@ -24,6 +24,16 @@ export default function TabLayout() {
           title: 'Timeline',
           tabBarIcon: ({ color }) => (
             <MaterialIcons name="timeline" size={24} color={color} />
+          ),
+        }}
+      />
+      {/* Friends Tab - D-15: Independent bottom navigation Tab */}
+      <Tabs.Screen
+        name="friends"
+        options={{
+          title: 'Friends',
+          tabBarIcon: ({ color }) => (
+            <MaterialCommunityIcons name="account-group" size={24} color={color} />
           ),
         }}
       />
