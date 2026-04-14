@@ -51,10 +51,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Social Interaction
 
-- [ ] **SOCL-01**: User can like a public unlocked capsule
-- [ ] **SOCL-02**: User can comment on a public unlocked capsule
-- [ ] **SOCL-03**: User can collect/bookmark a capsule to their personal list
-- [ ] **SOCL-04**: User can report a capsule for violating content policy
+- [x] **SOCL-01**: User can like a public unlocked capsule
+- [x] **SOCL-02**: User can comment on a public unlocked capsule
+- [x] **SOCL-03**: User can collect/bookmark a capsule to their personal list
+- [x] **SOCL-04**: User can report a capsule for violating content policy
 - [ ] **SOCL-05**: User can send a friend request to another user
 - [ ] **SOCL-06**: User can accept or reject friend requests
 - [ ] **SOCL-07**: User can view their friend list
@@ -157,10 +157,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MAP-03 | Phase 6 | Complete |
 | MAP-04 | Phase 6 | Complete |
 | MAP-05 | Phase 6 | Complete |
-| SOCL-01 | Phase 7 | Pending |
-| SOCL-02 | Phase 7 | Pending |
-| SOCL-03 | Phase 7 | Pending |
-| SOCL-04 | Phase 7 | Pending |
+| SOCL-01 | Phase 7 | Complete |
+| SOCL-02 | Phase 7 | Complete |
+| SOCL-03 | Phase 7 | Complete |
+| SOCL-04 | Phase 7 | Complete |
 | SOCL-05 | Phase 7 | Pending |
 | SOCL-06 | Phase 7 | Pending |
 | SOCL-07 | Phase 7 | Pending |
