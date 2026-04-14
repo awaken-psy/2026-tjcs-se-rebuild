@@ -281,10 +281,11 @@ async def _send_unlock_notifications(
     """
     push_service = get_push_service()
 
-    # Collect unique user IDs to notify
-    user_ids_to_notify: set[int] = set()
-
+    # Send notification per capsule to its specific audience
     for capsule_content in unlocked:
+        # Collect users to notify for this specific capsule
+        user_ids_to_notify: set[int] = set()
+
         # Notify creator (if not the user who unlocked)
         if (
             capsule_content.creator_id is not None
@@ -292,7 +293,7 @@ async def _send_unlock_notifications(
         ):
             user_ids_to_notify.add(capsule_content.creator_id)
 
-        # Notify all bookmarkers
+        # Notify all bookmarkers of this capsule
         bookmark_stmt = select(Bookmark.user_id).where(
             Bookmark.capsule_id == capsule_content.id,
             Bookmark.user_id != current_user_id,
@@ -301,11 +302,9 @@ async def _send_unlock_notifications(
         bookmark_user_ids = list(bookmark_result.scalars().all())
         user_ids_to_notify.update(bookmark_user_ids)
 
-    if not user_ids_to_notify:
-        return
+        if not user_ids_to_notify:
+            continue
 
-    # Send notification per capsule
-    for capsule_content in unlocked:
         title = f"胶囊解锁: {capsule_content.title}"
         content = "你埋下的时光胶囊解锁了"
 
