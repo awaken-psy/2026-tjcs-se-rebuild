@@ -64,11 +64,13 @@ async def get_capsules_by_user(
     include_deleted: bool = False,
     offset: int = 0,
     limit: int = 20,
+    sort_by: str = "created_at",
 ) -> tuple[list[Capsule], int]:
     """
-    List capsules for a specific user with database-level pagination.
+    List capsules for a specific user with database-level pagination and sorting.
 
     Per D-02: Filter by status for draft/published separation.
+    Per D-19, D-20: Sort by created_at (default) or unlock_at.
     Returns (capsules, total_count).
     """
     query = select(Capsule).where(Capsule.creator_id == user_id)
@@ -84,8 +86,13 @@ async def get_capsules_by_user(
     total_result = await db.execute(count_query)
     total = total_result.scalar_one()
 
+    # Dynamic sorting per D-19, D-20
+    sort_column = (
+        Capsule.unlock_at if sort_by == "unlock_at"
+        else Capsule.created_at
+    )
     # Apply pagination at database level
-    query = query.order_by(Capsule.created_at.desc()).offset(offset).limit(limit)
+    query = query.order_by(sort_column.desc()).offset(offset).limit(limit)
     result = await db.execute(query)
     return list(result.scalars().all()), total
 

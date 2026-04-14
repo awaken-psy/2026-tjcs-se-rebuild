@@ -61,15 +61,22 @@ async def create_capsule_endpoint(
 )
 async def list_capsules_endpoint(
     status: CapsuleStatus | None = None,
+    sort_by: str = Query("created_at", description="Sort field: created_at or unlock_at"),
     page: int = Query(1, ge=1, le=100, description="Page number"),
     page_size: int = Query(20, ge=1, le=100, description="Items per page"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CapsuleListResponse:
-    """List user's capsules. Per D-02: filter by status for draft/published separation."""
+    """List user's capsules. Per D-02: filter by status. Per D-19, D-20: sortable by creation or unlock date."""
     offset = (page - 1) * page_size
+
+    # Validate sort_by (per D-20)
+    if sort_by not in ("created_at", "unlock_at"):
+        sort_by = "created_at"
+
     capsules, total = await get_capsules_by_user(
-        db, current_user.id, status=status, offset=offset, limit=page_size
+        db, current_user.id, status=status,
+        offset=offset, limit=page_size, sort_by=sort_by,
     )
     items = [await _build_response(c, db) for c in capsules]
     return CapsuleListResponse(items=items, total=total, page=page, page_size=page_size)
@@ -115,6 +122,8 @@ async def get_capsule_endpoint(
     if capsule.visibility == Visibility.public:
         # Record view with debounce for public capsules
         await record_view(db, current_user.id, capsule_id)
+        # Refresh capsule after record_view commits (which expires the session)
+        await db.refresh(capsule)
         return await _build_response(capsule, db)
 
     # Non-owner, non-public: forbidden
