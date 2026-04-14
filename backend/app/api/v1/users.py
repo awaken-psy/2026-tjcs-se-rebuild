@@ -1,15 +1,66 @@
 """User profile and public profile endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps.auth import get_current_user, require_role
 from app.database import get_db
 from app.models.user import User, UserRole
-from app.schemas.user import ErrorResponse, ProfileUpdate, UserPrivate, UserPublic
+from app.schemas.user import ErrorResponse, ProfileUpdate, UserPrivate, UserPublic, UserResponse
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+@router.get("/search")
+async def search_users(
+    query: str = Query(..., min_length=1, description="Search query for display_name"),
+    page: int = Query(1, ge=1, le=100, description="Page number"),
+    page_size: int = Query(20, ge=1, le=100, description="Items per page (D-21)"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """
+    Search users by display_name.
+
+    Per D-13: search user nickname.
+    Per T-07-18: Only display_name searchable, not email (security).
+    Per T-07-19: Query validated for length.
+    Excludes current user from results.
+    """
+    # Build search query - case-insensitive partial match
+    stmt = select(User).where(
+        User.id != current_user.id,
+        User.display_name.ilike(f"%{query}%"),
+    ).order_by(User.display_name)
+
+    # Get total count
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = (await db.execute(count_stmt)).scalar() or 0
+
+    # Paginate
+    offset = (page - 1) * page_size
+    stmt = stmt.offset(offset).limit(page_size)
+
+    result = await db.execute(stmt)
+    users = result.scalars().all()
+
+    return {
+        "items": [
+            {
+                "id": u.id,
+                "email": u.email,
+                "display_name": u.display_name,
+                "avatar_url": u.avatar_url,
+                "role": u.role.value,
+                "created_at": u.created_at.isoformat(),
+            }
+            for u in users
+        ],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
 
 
 @router.get("/me", response_model=UserPrivate)
