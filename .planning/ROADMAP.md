@@ -124,7 +124,15 @@ Plans:
   3. User can browse their own capsules in a timeline view sorted by creation or unlock date
   4. User can view a heatmap overlay showing campus memory density distribution
   5. User can filter capsules on the map by tags and unlock status
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 06-01-PLAN.md -- Frontend infrastructure (Expo init, auth flow, navigation, API client)
+- [ ] 06-02-PLAN.md -- Backend map API (bounding box query, capsule summary, schemas, service)
+- [ ] 06-03-PLAN.md -- Backend heatmap service (APScheduler precomputation, cache)
+- [ ] 06-04-PLAN.md -- Frontend map view (MapView, Cluster, BottomSheet, FilterBar, Heatmap overlay)
+- [ ] 06-05-PLAN.md -- Frontend timeline (TimelineView, CapsuleCard, sort toggle, sort_by backend extension)
+
 **UI hint**: yes
 
 ### Phase 7: Social & Friends

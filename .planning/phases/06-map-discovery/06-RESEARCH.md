@@ -651,27 +651,31 @@ export const useAuthStore = create<AuthState>((set) => ({
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Coordinate system mismatch between PostGIS and Gaode SDK**
-   - What we know: Capsule model has SRID 4326 (WGS84). Gaode Maps SDK uses GCJ-02.
-   - What's unclear: Whether existing code handles conversion or if Capsule.location should be stored as GCJ-02.
-   - Recommendation: Store in WGS84 (SRID 4326), convert to GCJ-02 on frontend display. This is the standard approach for cross-platform apps.
+   - RESOLVED: Capsule model stores WGS84 (SRID 4326). Gaode Maps SDK uses GCJ-02.
+   - DECISION: Store in WGS84 in PostGIS, convert WGS84->GCJ-02 on frontend display using `frontend/src/utils/coords.ts` utility. Convert GCJ-02->WGS84 when user creates capsule location. Standard cross-platform approach.
+   - Implementation: `frontend/src/utils/coords.ts` with WGS84<->GCJ-02 conversion functions.
 
 2. **Tags field storage format**
-   - What we know: capsule.py comment says "PostgreSQL ARRAY stored as JSON string in SQLite dev."
-   - What's unclear: Production database (PostgreSQL) storage format -- ARRAY vs JSON string.
-   - Recommendation: Use PostgreSQL ARRAY type with `.op('&&')` for overlap queries. Verify prod DB setup before writing map.py queries.
+   - RESOLVED: Confirmed via codebase inspection of `backend/app/models/capsule.py` -- tags stored as JSON string (via `mapped_column(String)`), NOT PostgreSQL ARRAY. The model uses `Mapped[list[str] | None]` with `mapped_column(String)` which stores as JSON string.
+   - DECISION: Parse tags with `json.loads()` on backend read, serialize with `json.dumps()` on write. Map.py service already handles this pattern (see 06-02 Task 3 code).
 
 3. **Heatmap data persistence**
-   - What we know: Precompute every 5 min, serve from memory cache.
-   - What's unclear: What happens on server restart -- should cache be persisted to DB or Redis?
-   - Recommendation: Use in-memory for v1 (simple, fast). Add Redis in v2 if startup latency becomes an issue.
+   - RESOLVED: In-memory cache for v1. Precomputation runs on startup + every 5 minutes via APScheduler.
+   - DECISION: Server restart rebuilds cache from scratch on startup via `initialize_heatmap()`. Cache uses `threading.Lock` for thread safety. Redis deferred to v2 if needed.
 
 4. **Gaode API key management**
-   - What we know: D-07 says API via environment variable. Gaode requires separate keys for Android/iOS.
-   - What's unclear: How to configure two different keys (android vs iOS) in Expo app.json.
-   - Recommendation: Use `app.json` extra field with platform-specific keys, read via `Expo Constants`.
+   - RESOLVED: Platform-specific keys in `app.json` extra field, read via `expo-constants`.
+   - DECISION: `app.json` extra field structure:
+     ```json
+     "extra": {
+       "gaodeAndroidKey": "YOUR_ANDROID_KEY",
+       "gaodeIosKey": "YOUR_IOS_KEY"
+     }
+     ```
+   - Frontend reads via `Constants.expoConfig?.extra?.gaodeAndroidKey` (with runtime platform check). Keys are user-provided; placeholders in template.
 
 ---
 
