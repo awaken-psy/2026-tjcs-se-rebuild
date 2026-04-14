@@ -1,12 +1,14 @@
 """Capsule CRUD API endpoints for capsule management."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps.auth import get_current_user
 from app.database import get_db
+from app.models.bookmark import Bookmark
 from app.models.capsule import Capsule, CapsuleStatus, Visibility
+from app.models.friendship import Friendship, FriendshipStatus
 from app.models.user import User
 from app.schemas.capsule import (
     CapsuleCreate,
@@ -98,9 +100,11 @@ async def get_capsule_endpoint(
 ) -> CapsuleResponse:
     """Get a single capsule by ID.
 
-    Owner can always view.
-    Non-owner can view public capsules (view tracking applies).
-    Private/friends capsules require ownership.
+    Visibility rules per FRND-01, FRND-02, D-24:
+    - Owner can always view
+    - Public capsules: anyone can view (view tracking applies)
+    - Friends capsules: owner and accepted friends can view
+    - Private capsules: owner and bookmarked users can view (D-24)
     """
     capsule = await get_capsule_by_id(db, capsule_id)
     if not capsule:
@@ -118,15 +122,44 @@ async def get_capsule_endpoint(
     if is_owner:
         return await _build_response(capsule, db)
 
-    # Non-owner can view public capsules with view tracking
+    # Non-owner access based on visibility
     if capsule.visibility == Visibility.public:
-        # Record view with debounce for public capsules
+        # Public capsules: anyone can view with view tracking
         await record_view(db, current_user.id, capsule_id)
-        # Refresh capsule after record_view commits (which expires the session)
         await db.refresh(capsule)
         return await _build_response(capsule, db)
 
-    # Non-owner, non-public: forbidden
+    if capsule.visibility == Visibility.friends:
+        # Friends capsules: check if user is a friend of creator
+        is_friend = await _is_friend_of(db, current_user.id, capsule.creator_id)
+        if is_friend:
+            await record_view(db, current_user.id, capsule_id)
+            await db.refresh(capsule)
+            return await _build_response(capsule, db)
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Only friends can view this capsule",
+                code="NOT_FRIEND",
+            ).model_dump(),
+        )
+
+    if capsule.visibility == Visibility.private:
+        # Private capsules: check if user has bookmarked (D-24)
+        has_bookmark = await _has_bookmarked(db, current_user.id, capsule_id)
+        if has_bookmark:
+            await record_view(db, current_user.id, capsule_id)
+            await db.refresh(capsule)
+            return await _build_response(capsule, db)
+        raise HTTPException(
+            status_code=403,
+            detail=ErrorResponse(
+                detail="Not authorized to view this capsule",
+                code="NOT_OWNER",
+            ).model_dump(),
+        )
+
+    # Default: forbidden
     raise HTTPException(
         status_code=403,
         detail=ErrorResponse(
@@ -424,3 +457,42 @@ async def _build_response(capsule: Capsule, db: AsyncSession) -> CapsuleResponse
         created_at=capsule.created_at,
         updated_at=capsule.updated_at,
     )
+
+
+async def _is_friend_of(db: AsyncSession, user_id: int, creator_id: int) -> bool:
+    """Check if user_id is a confirmed friend of creator_id.
+
+    Per FRND-01: Friendship must be accepted (not pending/rejected).
+    """
+    if user_id == creator_id:
+        return True
+    result = await db.execute(
+        select(Friendship).where(
+            or_(
+                and_(
+                    Friendship.requester_id == user_id,
+                    Friendship.accepter_id == creator_id
+                ),
+                and_(
+                    Friendship.requester_id == creator_id,
+                    Friendship.accepter_id == user_id
+                )
+            ),
+            Friendship.status == FriendshipStatus.accepted
+        )
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def _has_bookmarked(db: AsyncSession, user_id: int, capsule_id: int) -> bool:
+    """Check if user has bookmarked the capsule.
+
+    Per D-24: Bookmarked users can access private capsules.
+    """
+    result = await db.execute(
+        select(Bookmark).where(
+            Bookmark.user_id == user_id,
+            Bookmark.capsule_id == capsule_id
+        )
+    )
+    return result.scalar_one_or_none() is not None

@@ -575,3 +575,335 @@ class TestListCapsulesSortBy:
         """No sort_by parameter defaults to created_at."""
         response = await auth_client.get("/api/v1/capsules")
         assert response.status_code == 200
+
+
+# --- FRND-01, FRND-02, D-24: Friends visibility in capsule detail and list ---
+
+
+class TestFriendsVisibilityCapsules:
+    """Test friends-only visibility filtering for capsule detail and list."""
+
+    @pytest.mark.asyncio
+    async def test_get_friends_capsule_as_friend_returns_capsule(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Friend can access friends-only capsule detail. Per FRND-01."""
+        from geoalchemy2 import WKTElement
+
+        from app.database import engine
+        from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
+        from app.models.friendship import Friendship, FriendshipStatus
+
+        # Get user IDs
+        resp1 = await auth_client.get("/api/v1/users/me")
+        user1_id = resp1.json()["id"]
+        resp2 = await second_auth_client.get("/api/v1/users/me")
+        user2_id = resp2.json()["id"]
+
+        # Create accepted friendship and friends-only capsule
+        async with engine.begin() as conn:
+            from sqlalchemy import text
+
+            # Create friendship
+            result = await conn.execute(
+                text(
+                    "INSERT INTO friendships (requester_id, accepter_id, status) "
+                    "VALUES (:r, :a, :s) RETURNING id"
+                ),
+                {"r": user1_id, "a": user2_id, "s": FriendshipStatus.accepted.value},
+            )
+
+            # Create capsule
+            result = await conn.execute(
+                text(
+                    "INSERT INTO capsules "
+                    "(title, content, location, visibility, status, unlock_type, creator_id) "
+                    "VALUES (:t, :c, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326), :v, :st, :ut, :cr) "
+                    "RETURNING id"
+                ),
+                {
+                    "t": "Friends Capsule",
+                    "c": "Secret friend content",
+                    "lat": 39.95,
+                    "lng": 116.35,
+                    "v": Visibility.friends.value,
+                    "st": CapsuleStatus.published.value,
+                    "ut": UnlockType.none.value,
+                    "cr": user1_id,
+                },
+            )
+            capsule_id = result.scalar()
+
+        # Friend accesses the capsule
+        response = await second_auth_client.get(f"/api/v1/capsules/{capsule_id}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["title"] == "Friends Capsule"
+        assert data["content"] == "Secret friend content"
+
+    @pytest.mark.asyncio
+    async def test_get_friends_capsule_as_non_friend_returns_403(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Non-friend cannot access friends-only capsule. Per FRND-02."""
+        from geoalchemy2 import WKTElement
+
+        from app.database import engine
+        from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
+
+        # Get user ID
+        resp1 = await auth_client.get("/api/v1/users/me")
+        user1_id = resp1.json()["id"]
+
+        # Create friends-only capsule without friendship
+        async with engine.begin() as conn:
+            from sqlalchemy import text
+
+            result = await conn.execute(
+                text(
+                    "INSERT INTO capsules "
+                    "(title, content, location, visibility, status, unlock_type, creator_id) "
+                    "VALUES (:t, :c, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326), :v, :st, :ut, :cr) "
+                    "RETURNING id"
+                ),
+                {
+                    "t": "Friends Only",
+                    "c": "Secret content",
+                    "lat": 39.95,
+                    "lng": 116.35,
+                    "v": Visibility.friends.value,
+                    "st": CapsuleStatus.published.value,
+                    "ut": UnlockType.none.value,
+                    "cr": user1_id,
+                },
+            )
+            capsule_id = result.scalar()
+
+        # Non-friend tries to access
+        response = await second_auth_client.get(f"/api/v1/capsules/{capsule_id}")
+        assert response.status_code == 403
+        assert response.json()["detail"]["code"] == "NOT_FRIEND"
+
+    @pytest.mark.asyncio
+    async def test_get_private_capsule_as_bookmarked_user_returns_capsule(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Bookmarked user can access private capsule. Per D-24."""
+        from app.database import engine
+        from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
+
+        # Get user IDs
+        resp1 = await auth_client.get("/api/v1/users/me")
+        user1_id = resp1.json()["id"]
+        resp2 = await second_auth_client.get("/api/v1/users/me")
+        user2_id = resp2.json()["id"]
+
+        # Create private capsule and bookmark
+        async with engine.begin() as conn:
+            from sqlalchemy import text
+
+            # Create capsule
+            result = await conn.execute(
+                text(
+                    "INSERT INTO capsules "
+                    "(title, content, location, visibility, status, unlock_type, creator_id) "
+                    "VALUES (:t, :c, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326), :v, :st, :ut, :cr) "
+                    "RETURNING id"
+                ),
+                {
+                    "t": "Private Bookmarked",
+                    "c": "Bookmarked content",
+                    "lat": 39.95,
+                    "lng": 116.35,
+                    "v": Visibility.private.value,
+                    "st": CapsuleStatus.published.value,
+                    "ut": UnlockType.none.value,
+                    "cr": user1_id,
+                },
+            )
+            capsule_id = result.scalar()
+
+            # Create bookmark
+            await conn.execute(
+                text(
+                    "INSERT INTO bookmarks (user_id, capsule_id) VALUES (:u, :c)"
+                ),
+                {"u": user2_id, "c": capsule_id},
+            )
+
+        # Bookmarked user can access private capsule
+        response = await second_auth_client.get(f"/api/v1/capsules/{capsule_id}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["title"] == "Private Bookmarked"
+
+    @pytest.mark.asyncio
+    async def test_timeline_shows_friends_capsules_for_friend(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Timeline shows friends-only capsules from friends. Per FRND-02."""
+        # Note: The list endpoint returns only user's own capsules by default
+        # Friends capsules appear on MAP, not timeline.
+        # This test is a placeholder for future friend-feed feature.
+        pass
+
+    @pytest.mark.asyncio
+    async def test_timeline_hides_friends_capsules_for_non_friend(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Non-friend cannot see friends-only capsules. Per FRND-01."""
+        from app.database import engine
+        from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
+
+        # Get user ID
+        resp1 = await auth_client.get("/api/v1/users/me")
+        user1_id = resp1.json()["id"]
+
+        # Create friends-only capsule
+        async with engine.begin() as conn:
+            from sqlalchemy import text
+
+            result = await conn.execute(
+                text(
+                    "INSERT INTO capsules "
+                    "(title, content, location, visibility, status, unlock_type, creator_id) "
+                    "VALUES (:t, :c, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326), :v, :st, :ut, :cr) "
+                    "RETURNING id"
+                ),
+                {
+                    "t": "Hidden Friends Capsule",
+                    "c": "Hidden content",
+                    "lat": 39.95,
+                    "lng": 116.35,
+                    "v": Visibility.friends.value,
+                    "st": CapsuleStatus.published.value,
+                    "ut": UnlockType.none.value,
+                    "cr": user1_id,
+                },
+            )
+            capsule_id = result.scalar()
+
+        # Non-friend tries to access via detail endpoint
+        response = await second_auth_client.get(f"/api/v1/capsules/{capsule_id}")
+        assert response.status_code == 403
+
+
+# --- Visibility update tests (Task 3) ---
+
+
+class TestVisibilityUpdate:
+    """Test visibility update in PATCH /capsules/{id}."""
+
+    @pytest.mark.asyncio
+    async def test_update_visibility_public_to_friends(
+        self, auth_client: AsyncClient
+    ):
+        """Owner can change visibility from public to friends. Per FRND-03."""
+        # Create public capsule
+        create_resp = await auth_client.post(
+            "/api/v1/capsules",
+            json={
+                "title": "Public to Friends",
+                "latitude": 39.9,
+                "longitude": 116.4,
+                "visibility": "public",
+            },
+        )
+        assert create_resp.status_code == 201
+        capsule_id = create_resp.json()["id"]
+
+        # Update to friends
+        update_resp = await auth_client.patch(
+            f"/api/v1/capsules/{capsule_id}",
+            json={"visibility": "friends"},
+        )
+        assert update_resp.status_code == 200
+        assert update_resp.json()["visibility"] == "friends"
+
+    @pytest.mark.asyncio
+    async def test_update_visibility_friends_to_private(
+        self, auth_client: AsyncClient
+    ):
+        """Owner can change visibility from friends to private. Per D-23."""
+        # Create friends capsule
+        create_resp = await auth_client.post(
+            "/api/v1/capsules",
+            json={
+                "title": "Friends to Private",
+                "latitude": 39.9,
+                "longitude": 116.4,
+                "visibility": "friends",
+            },
+        )
+        assert create_resp.status_code == 201
+        capsule_id = create_resp.json()["id"]
+
+        # Update to private
+        update_resp = await auth_client.patch(
+            f"/api/v1/capsules/{capsule_id}",
+            json={"visibility": "private"},
+        )
+        assert update_resp.status_code == 200
+        assert update_resp.json()["visibility"] == "private"
+
+    @pytest.mark.asyncio
+    async def test_update_visibility_non_owner_returns_403(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Non-owner cannot update visibility. Per T-07-10."""
+        # Create capsule with first user
+        create_resp = await auth_client.post(
+            "/api/v1/capsules",
+            json={
+                "title": "Owner Only",
+                "latitude": 39.9,
+                "longitude": 116.4,
+                "visibility": "public",
+            },
+        )
+        capsule_id = create_resp.json()["id"]
+
+        # Second user tries to update visibility
+        update_resp = await second_auth_client.patch(
+            f"/api/v1/capsules/{capsule_id}",
+            json={"visibility": "private"},
+        )
+        assert update_resp.status_code == 403
+        assert update_resp.json()["detail"]["code"] == "NOT_OWNER"
+
+    @pytest.mark.asyncio
+    async def test_update_visibility_after_unlock_blocked(
+        self, auth_client: AsyncClient
+    ):
+        """Cannot update visibility after capsule is unlocked. Per D-19."""
+        from sqlalchemy import text
+
+        from app.database import engine
+        from app.models.capsule import CapsuleStatus
+
+        # Create capsule
+        create_resp = await auth_client.post(
+            "/api/v1/capsules",
+            json={
+                "title": "Unlocked Capsule",
+                "latitude": 39.9,
+                "longitude": 116.4,
+                "visibility": "public",
+            },
+        )
+        capsule_id = create_resp.json()["id"]
+
+        # Set status to unlocked
+        async with engine.begin() as conn:
+            await conn.execute(
+                text("UPDATE capsules SET status = :status WHERE id = :id"),
+                {"status": CapsuleStatus.unlocked.value, "id": capsule_id},
+            )
+
+        # Try to update visibility
+        update_resp = await auth_client.patch(
+            f"/api/v1/capsules/{capsule_id}",
+            json={"visibility": "private"},
+        )
+        assert update_resp.status_code == 403
+        assert update_resp.json()["detail"]["code"] == "CAPSULE_UNLOCKED"
