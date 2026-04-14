@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Media Upload** - Image upload via presigned URLs for capsules and avatars
 - [x] **Phase 5: Unlock & Push** - Time-trigger and location-trigger unlocks with push notifications
 - [x] **Phase 6: Map & Discovery** - Gaode Maps integration, capsule pins, timeline, heatmap, filters
-- [ ] **Phase 7: Social & Friends** - Likes, comments, bookmarks, reports, friend system, friends-only visibility
+- [x] **Phase 7: Social & Friends** - Likes, comments, bookmarks, reports, friend system, friends-only visibility
 - [ ] **Phase 8: Admin Dashboard** - Moderation queue, user management, statistics, action log
 
 ## Phase Details
@@ -145,8 +145,17 @@ Plans:
   3. User can send, accept, and reject friend requests, view their friend list, and remove friends
   4. Friends-only capsules are visible only to the creator's confirmed friends (on map as semi-transparent pins and in lists)
   5. Creator can change capsule visibility after creation
-**Plans**: TBD
+**Plans**: 7 plans
 **UI hint**: yes
+
+Plans:
+- [x] 07-01-PLAN.md — User Profile API (SOCL-01)
+- [x] 07-02-PLAN.md — User Search API (SOCL-02)
+- [x] 07-03-PLAN.md — Report API (SOCL-04)
+- [x] 07-04-PLAN.md — Friendship Model + API (SOCL-05~08)
+- [x] 07-05-PLAN.md — Friends-Only Visibility Filtering (FRND-01~03)
+- [x] 07-06-PLAN.md — Friends-Only Capsule Map Filter (FRND-04)
+- [x] 07-07-PLAN.md — Friends Tab UI (SOCL-05~08)
 
 ### Phase 8: Admin Dashboard
 **Goal**: Administrators can moderate content, manage users, and monitor system health
@@ -174,5 +183,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 4. Media Upload | 4/4 | Completed | 2026-04-13 |
 | 5. Unlock & Push | 5/5 | Completed | 2026-04-13 |
 | 6. Map & Discovery | 5/5 | Completed | 2026-04-14 |
-| 7. Social & Friends | 5/? | In Progress | - |
+| 7. Social & Friends | 7/7 | Completed | 2026-04-15 |
 | 8. Admin Dashboard | 0/? | Not Started | - |
