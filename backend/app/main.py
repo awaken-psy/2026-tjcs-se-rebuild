@@ -52,7 +52,7 @@ async def lifespan(app: FastAPI):
 
     scheduler.add_job(
         scheduled_time_unlock,
-        CronTrigger(minute="*"),
+        CronTrigger(minute="*"),  # Every minute
         id="time_unlock_check",
         name="Check and unlock time-triggered capsules",
         replace_existing=True,
