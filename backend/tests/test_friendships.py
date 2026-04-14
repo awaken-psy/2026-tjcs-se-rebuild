@@ -297,6 +297,9 @@ async def test_already_friends(auth_client: AsyncClient, second_auth_client: Asy
     first_user_resp = await auth_client.get("/api/v1/users/me")
     first_user_id = first_user_resp.json()["id"]
 
+    second_user_resp = await second_auth_client.get("/api/v1/users/me")
+    second_user_id = second_user_resp.json()["id"]
+
     send_resp = await second_auth_client.post(
         "/api/v1/friendships",
         json={"target_user_id": first_user_id},
@@ -307,7 +310,7 @@ async def test_already_friends(auth_client: AsyncClient, second_auth_client: Asy
     # Try to send request again
     resend_resp = await auth_client.post(
         "/api/v1/friendships",
-        json={"target_user_id": second_user_resp.json()["id"]},
+        json={"target_user_id": second_user_id},
     )
     assert resend_resp.status_code == 409
     assert resend_resp.json()["detail"]["code"] == "ALREADY_FRIENDS"

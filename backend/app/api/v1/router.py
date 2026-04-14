@@ -6,6 +6,7 @@ from app.api.v1.bookmarks import router as bookmarks_router
 from app.api.v1.capsules import router as capsules_router
 from app.api.v1.checkin import router as checkin_router
 from app.api.v1.comments import router as comments_router
+from app.api.v1.friendships import router as friendships_router
 from app.api.v1.health import router as health_router
 from app.api.v1.likes import router as likes_router
 from app.api.v1.map import router as map_router
@@ -26,3 +27,4 @@ api_router.include_router(checkin_router, tags=["checkin"])
 api_router.include_router(comments_router, tags=["comments"])
 api_router.include_router(map_router, tags=["map"])
 api_router.include_router(reports_router, tags=["reports"])
+api_router.include_router(friendships_router, tags=["friendships"])
