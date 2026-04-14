@@ -23,6 +23,6 @@ class Comment(Base):
     # Relationships
     capsule = relationship("Capsule", back_populates="comments")
     user = relationship("User", back_populates="comments")
-    replies = relationship(
-        "Comment", backref="parent", remote_side=[id], lazy="selectin"
-    )
+    # Self-referential: parent is the comment this replies to
+    parent = relationship("Comment", remote_side=[id], backref="replies")
+    # replies is created via backref from parent relationship

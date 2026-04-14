@@ -218,14 +218,14 @@ async def test_comment_content_max_length_500(
 
 
 @pytest.mark.asyncio
-async def test_create_comment_requires_auth(
-    client: AsyncClient, published_capsule_for_comments: dict
-):
+async def test_create_comment_requires_auth(client: AsyncClient):
     """Creating comment requires authentication."""
+    # Create a user and capsule directly via unauthenticated client won't work
+    # Instead, we just test that posting to /comments without auth returns 401
     response = await client.post(
         "/api/v1/comments",
         json={
-            "capsule_id": published_capsule_for_comments["id"],
+            "capsule_id": 1,  # Dummy capsule_id, auth check should happen first
             "content": "Anonymous comment",
         },
     )
