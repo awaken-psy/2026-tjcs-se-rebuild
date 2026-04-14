@@ -106,6 +106,12 @@ class Capsule(Base):
         cascade="all, delete-orphan",
         lazy="selectin",
     )
+    bookmarks = relationship(
+        "Bookmark",
+        back_populates="capsule",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
 
     __table_args__ = (
         Index("idx_capsules_location", location, postgresql_using="gist"),
