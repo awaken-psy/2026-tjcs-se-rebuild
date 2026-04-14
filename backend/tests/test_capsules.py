@@ -496,3 +496,36 @@ async def test_list_capsules_valid_pagination_succeeds(auth_client: AsyncClient)
     """Valid pagination parameters should return 200."""
     response = await auth_client.get("/api/v1/capsules?page=1&page_size=20")
     assert response.status_code == 200
+
+
+# --- UNLK-03: Public unlocked capsule content visibility ---
+
+
+@pytest.mark.asyncio
+async def test_public_capsule_non_owner_sees_full_content(
+    auth_client: AsyncClient, second_auth_client: AsyncClient
+):
+    """Non-owner viewing public capsule sees full content. Per UNLK-03."""
+    # Create public capsule with owner
+    create_resp = await auth_client.post(
+        "/api/v1/capsules",
+        json={
+            "title": "Public Test",
+            "content": "Full visible content for non-owner",
+            "latitude": 39.9,
+            "longitude": 116.4,
+            "visibility": "public",
+            "unlock_type": "none",
+        },
+    )
+    assert create_resp.status_code == 201
+    capsule_id = create_resp.json()["id"]
+
+    # Publish the capsule
+    await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+
+    # Non-owner accesses the capsule
+    get_resp = await second_auth_client.get(f"/api/v1/capsules/{capsule_id}")
+    assert get_resp.status_code == 200
+    data = get_resp.json()
+    assert data["content"] == "Full visible content for non-owner"
