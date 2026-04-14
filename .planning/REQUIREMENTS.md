@@ -43,11 +43,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Map & Browsing
 
-- [ ] **MAP-01**: User can view a campus map (Gaode Maps SDK) showing nearby public capsule pins
-- [ ] **MAP-02**: User can tap a map pin to see capsule summary (title, tags, lock status)
+- [x] **MAP-01**: User can view a campus map (Gaode Maps SDK) showing nearby public capsule pins
+- [x] **MAP-02**: User can tap a map pin to see capsule summary (title, tags, lock status)
 - [ ] **MAP-03**: User can browse their own capsules in a timeline view (sorted by creation/unlock date)
-- [ ] **MAP-04**: User can view a heatmap overlay showing campus memory density distribution
-- [ ] **MAP-05**: User can filter capsules on map by tags and unlock status
+- [x] **MAP-04**: User can view a heatmap overlay showing campus memory density distribution
+- [x] **MAP-05**: User can filter capsules on map by tags and unlock status
 
 ### Social Interaction
 
@@ -152,11 +152,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PUSH-02 | Phase 5 | Pending |
 | PUSH-03 | Phase 5 | Pending |
 | PUSH-04 | Phase 5 | Pending |
-| MAP-01 | Phase 6 | Pending |
-| MAP-02 | Phase 6 | Pending |
+| MAP-01 | Phase 6 | Complete |
+| MAP-02 | Phase 6 | Complete |
 | MAP-03 | Phase 6 | Pending |
-| MAP-04 | Phase 6 | Pending |
-| MAP-05 | Phase 6 | Pending |
+| MAP-04 | Phase 6 | Complete |
+| MAP-05 | Phase 6 | Complete |
 | SOCL-01 | Phase 7 | Pending |
 | SOCL-02 | Phase 7 | Pending |
 | SOCL-03 | Phase 7 | Pending |

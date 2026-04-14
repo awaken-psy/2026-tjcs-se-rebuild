@@ -127,10 +127,10 @@ Plans:
 **Plans**: 5 plans
 
 Plans:
-- [ ] 06-01-PLAN.md -- Frontend infrastructure (Expo init, auth flow, navigation, API client)
-- [ ] 06-02-PLAN.md -- Backend map API (bounding box query, capsule summary, schemas, service)
-- [ ] 06-03-PLAN.md -- Backend heatmap service (APScheduler precomputation, cache)
-- [ ] 06-04-PLAN.md -- Frontend map view (MapView, Cluster, BottomSheet, FilterBar, Heatmap overlay)
+- [x] 06-01-PLAN.md -- Frontend infrastructure (Expo init, auth flow, navigation, API client)
+- [x] 06-02-PLAN.md -- Backend map API (bounding box query, capsule summary, schemas, service)
+- [x] 06-03-PLAN.md -- Backend heatmap service (APScheduler precomputation, cache)
+- [x] 06-04-PLAN.md -- Frontend map view (MapView, Cluster, BottomSheet, FilterBar, Heatmap overlay)
 - [ ] 06-05-PLAN.md -- Frontend timeline (TimelineView, CapsuleCard, sort toggle, sort_by backend extension)
 
 **UI hint**: yes
