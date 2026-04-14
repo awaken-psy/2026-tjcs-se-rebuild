@@ -1,0 +1,41 @@
+import { create } from 'zustand';
+import * as SecureStore from 'expo-secure-store';
+import { User } from '../types';
+
+interface AuthState {
+  user: User | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  initialize: () => Promise<void>;
+  setUser: (user: User | null) => void;
+  logout: () => Promise<void>;
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  isLoading: true,
+  isAuthenticated: false,
+  initialize: async () => {
+    try {
+      const userStr = await SecureStore.getItemAsync('user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      set({ user, isLoading: false, isAuthenticated: !!user });
+    } catch {
+      set({ user: null, isLoading: false, isAuthenticated: false });
+    }
+  },
+  setUser: (user) => {
+    if (user) {
+      SecureStore.setItemAsync('user', JSON.stringify(user));
+    } else {
+      SecureStore.deleteItemAsync('user');
+    }
+    set({ user, isAuthenticated: !!user });
+  },
+  logout: async () => {
+    await SecureStore.deleteItemAsync('access_token');
+    await SecureStore.deleteItemAsync('refresh_token');
+    await SecureStore.deleteItemAsync('user');
+    set({ user: null, isAuthenticated: false });
+  },
+}));
