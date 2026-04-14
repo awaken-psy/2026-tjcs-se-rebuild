@@ -6,7 +6,7 @@ import { getCapsuleSummary } from '../api/map';
 import { Chip } from 'react-native-paper';
 
 interface CapsuleBottomSheetProps {
-  bottomSheetRef: React.RefObject<BottomSheet>;
+  bottomSheetRef: React.RefObject<any>;
   onOpenCapsule?: (capsuleId: number) => void;
 }
 
@@ -66,12 +66,12 @@ export function CapsuleBottomSheet({ bottomSheetRef, onOpenCapsule }: CapsuleBot
           <ActivityIndicator size="large" style={styles.loading} />
         ) : capsuleSummary ? (
           <>
-            <Text variant="titleLarge" style={styles.title}>
+            <Text style={styles.title}>
               {capsuleSummary.title}
             </Text>
             {capsuleSummary.tags && capsuleSummary.tags.length > 0 && (
               <View style={styles.chips}>
-                {capsuleSummary.tags.map(tag => (
+                {capsuleSummary.tags.map((tag: string) => (
                   <Chip key={tag} style={styles.chip}>{tag}</Chip>
                 ))}
               </View>
@@ -85,12 +85,12 @@ export function CapsuleBottomSheet({ bottomSheetRef, onOpenCapsule }: CapsuleBot
               </Chip>
             </View>
             {capsuleSummary.created_at && (
-              <Text variant="bodySmall" style={styles.date}>
+              <Text style={styles.date}>
                 Created: {new Date(capsuleSummary.created_at).toLocaleDateString()}
               </Text>
             )}
             {capsuleSummary.distance_meters !== null && capsuleSummary.distance_meters !== undefined && (
-              <Text variant="bodySmall" style={styles.distance}>
+              <Text style={styles.distance}>
                 {capsuleSummary.distance_meters < 1000
                   ? `${Math.round(capsuleSummary.distance_meters)}m away`
                   : `${(capsuleSummary.distance_meters / 1000).toFixed(1)}km away`}
@@ -116,13 +116,13 @@ export function CapsuleBottomSheet({ bottomSheetRef, onOpenCapsule }: CapsuleBot
 const styles = StyleSheet.create({
   content: { padding: 16 },
   loading: { marginVertical: 20 },
-  title: { marginBottom: 12, fontWeight: '600' },
+  title: { marginBottom: 12, fontWeight: '600', fontSize: 22 },
   chips: { flexDirection: 'row', marginBottom: 8, flexWrap: 'wrap' },
   chip: { marginRight: 8, marginBottom: 4 },
   row: { flexDirection: 'row', marginBottom: 8, flexWrap: 'wrap' },
   statusChip: { marginLeft: 8 },
-  date: { color: '#666', marginTop: 8 },
-  distance: { color: '#888', marginTop: 4 },
+  date: { color: '#666', marginTop: 8, fontSize: 12 },
+  distance: { color: '#888', marginTop: 4, fontSize: 12 },
   error: { color: '#d32f2f', textAlign: 'center' },
   openButton: {
     backgroundColor: '#2196F3',

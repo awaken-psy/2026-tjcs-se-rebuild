@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Platform, Text } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, Platform, Text, NativeSyntheticEvent } from 'react-native';
 import { MapView, Marker, HeatMap, AMapSdk, Cluster } from 'react-native-amap3d';
+import type { CameraPosition, LatLng } from 'react-native-amap3d';
 import Constants from 'expo-constants';
 import { FAB } from 'react-native-paper';
 import BottomSheet from '@gorhom/bottom-sheet';
@@ -13,6 +14,15 @@ import { CapsuleBottomSheet } from '../../src/components/CapsuleBottomSheet';
 import { MapPin } from '../../src/components/MapPin';
 import { wgs84ToGcj02 } from '../../src/utils/coords';
 import { MapCapsule } from '../../src/types';
+
+// Define CameraEvent locally since it's not exported
+interface CameraEvent {
+  cameraPosition: CameraPosition;
+  latLngBounds: {
+    southwest: LatLng;
+    northeast: LatLng;
+  };
+}
 
 // Initialize AMap SDK with platform-specific keys (per D-07)
 const gaodeAndroidKey = Constants.expoConfig?.extra?.gaodeAndroidKey || '';
@@ -28,7 +38,7 @@ if (gaodeAndroidKey || gaodeIosKey) {
 }
 
 export default function MapScreen() {
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const bottomSheetRef = useRef<any>(null);
   const mapViewRef = useRef<MapView>(null);
   const [isMapReady, setIsMapReady] = useState(false);
 
@@ -82,17 +92,15 @@ export default function MapScreen() {
     bottomSheetRef.current?.snapToIndex(0);
   };
 
-  const handleRegionChange = (region: {
-    latitude: number;
-    longitude: number;
-    latitudeDelta: number;
-    longitudeDelta: number;
-  }) => {
+  const handleCameraIdle = (event: NativeSyntheticEvent<CameraEvent>) => {
+    const { cameraPosition, latLngBounds } = event.nativeEvent;
+    // Calculate latitudeDelta from zoom level (approximate)
+    const latitudeDelta = Math.pow(2, 15 - (cameraPosition.zoom || 15)) / 100;
     setViewport({
-      latitude: region.latitude,
-      longitude: region.longitude,
-      latitudeDelta: region.latitudeDelta,
-      longitudeDelta: region.longitudeDelta,
+      latitude: cameraPosition.target?.latitude || viewport.latitude,
+      longitude: cameraPosition.target?.longitude || viewport.longitude,
+      latitudeDelta: latitudeDelta,
+      longitudeDelta: latitudeDelta * 1.5,
     });
   };
 
@@ -128,17 +136,18 @@ export default function MapScreen() {
       <MapView
         ref={mapViewRef}
         style={styles.map}
-        initialRegion={{
-          latitude: viewport.latitude,
-          longitude: viewport.longitude,
-          latitudeDelta: viewport.latitudeDelta,
-          longitudeDelta: viewport.longitudeDelta,
+        initialCameraPosition={{
+          target: {
+            latitude: viewport.latitude,
+            longitude: viewport.longitude,
+          },
+          zoom: 15,
         }}
-        onMapLoaded={() => setIsMapReady(true)}
-        onRegionChangeComplete={handleRegionChange}
-        showsUserLocation
-        showsScale
-        showsZoomControls={false}
+        onLoad={() => setIsMapReady(true)}
+        onCameraIdle={handleCameraIdle}
+        myLocationEnabled
+        scaleControlsEnabled
+        zoomControlsEnabled={false}
       >
         {/* Markers for capsules */}
         {capsules.map(capsule => (
@@ -152,17 +161,12 @@ export default function MapScreen() {
         {/* Heatmap overlay (D-23) */}
         {heatmapVisible && heatmapPoints.length > 0 && (
           <HeatMap
-            points={heatmapPoints.map(p => ({
+            data={heatmapPoints.map(p => ({
               latitude: p.lat,
               longitude: p.lng,
-              intensity: p.intensity,
             }))}
             radius={20}
             opacity={0.6}
-            gradient={{
-              colors: ['#00ff00', '#ffff00', '#ff0000'],
-              startPoints: [0.2, 0.5, 1.0],
-            }}
           />
         )}
       </MapView>

@@ -28,7 +28,7 @@ export function CapsuleCard({ capsule, onPress }: CapsuleCardProps) {
     >
       <Card.Content>
         <View style={styles.header}>
-          <Text variant="titleMedium" style={styles.title} numberOfLines={1}>
+          <Text style={styles.title} numberOfLines={1}>
             {capsule.title}
           </Text>
           <View style={[styles.statusBadge, { backgroundColor: statusColor }]}>
@@ -45,11 +45,11 @@ export function CapsuleCard({ capsule, onPress }: CapsuleCardProps) {
         </View>
 
         <View style={styles.meta}>
-          <Text variant="bodySmall" style={styles.date}>
+          <Text style={styles.date}>
             {new Date(capsule.created_at).toLocaleDateString()}
           </Text>
           {capsule.unlock_at && (
-            <Text variant="bodySmall" style={styles.unlockDate}>
+            <Text style={styles.unlockDate}>
               Unlock: {new Date(capsule.unlock_at).toLocaleDateString()}
             </Text>
           )}
@@ -62,12 +62,12 @@ export function CapsuleCard({ capsule, onPress }: CapsuleCardProps) {
 const styles = StyleSheet.create({
   card: { marginHorizontal: 8, marginVertical: 4 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { flex: 1, marginRight: 8 },
+  title: { flex: 1, marginRight: 8, fontSize: 16, fontWeight: '500' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
   statusText: { color: '#fff', fontSize: 11 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
   chip: { marginRight: 4, marginBottom: 4 },
   meta: { flexDirection: 'row', marginTop: 8, gap: 16 },
-  date: { color: '#666' },
-  unlockDate: { color: '#888' },
+  date: { color: '#666', fontSize: 12 },
+  unlockDate: { color: '#888', fontSize: 12 },
 });

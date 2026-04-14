@@ -1,4 +1,5 @@
 import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
 import { Marker } from 'react-native-amap3d';
 import { MapCapsule } from '../types';
 import { wgs84ToGcj02 } from '../utils/coords';
@@ -18,13 +19,30 @@ export function MapPin({ capsule, onPress }: MapPinProps) {
 
   return (
     <Marker
-      coordinate={{
+      position={{
         latitude: gcjCoords.lat,
         longitude: gcjCoords.lng,
       }}
-      title={capsule.title}
-      color={color}
       onPress={() => onPress(capsule)}
-    />
+    >
+      <View style={[styles.marker, { backgroundColor: color }]}>
+        <Text style={styles.markerText} numberOfLines={1}>
+          {capsule.title.slice(0, 8)}
+        </Text>
+      </View>
+    </Marker>
   );
 }
+
+const styles = StyleSheet.create({
+  marker: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  markerText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '600',
+  },
+});
