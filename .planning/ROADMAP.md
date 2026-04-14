@@ -12,12 +12,12 @@ From empty directory to a working campus time capsule app. We build in layers th
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation** - Project scaffold, database, Docker, migrations, CI
-- [ ] **Phase 2: Auth & Identity** - User registration, login, JWT sessions, profile
-- [ ] **Phase 3: Capsule Core** - Create/edit/manage capsules with text, visibility, and state machine
-- [ ] **Phase 4: Media Upload** - Image upload via presigned URLs for capsules and avatars
-- [ ] **Phase 5: Unlock & Push** - Time-trigger and location-trigger unlocks with push notifications
-- [ ] **Phase 6: Map & Discovery** - Gaode Maps integration, capsule pins, timeline, heatmap, filters
+- [x] **Phase 1: Foundation** - Project scaffold, database, Docker, migrations, CI
+- [x] **Phase 2: Auth & Identity** - User registration, login, JWT sessions, profile
+- [x] **Phase 3: Capsule Core** - Create/edit/manage capsules with text, visibility, and state machine
+- [x] **Phase 4: Media Upload** - Image upload via presigned URLs for capsules and avatars
+- [x] **Phase 5: Unlock & Push** - Time-trigger and location-trigger unlocks with push notifications
+- [x] **Phase 6: Map & Discovery** - Gaode Maps integration, capsule pins, timeline, heatmap, filters
 - [ ] **Phase 7: Social & Friends** - Likes, comments, bookmarks, reports, friend system, friends-only visibility
 - [ ] **Phase 8: Admin Dashboard** - Moderation queue, user management, statistics, action log
 
@@ -53,9 +53,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Registration and login endpoints (email+phone, JWT cookies, SMS service)
-- [ ] 02-02-PLAN.md — Session management, logout, password reset, account lockout
-- [ ] 02-03-PLAN.md — User profiles and role-based access control
+- [x] 02-01-PLAN.md — Registration and login endpoints (email+phone, JWT cookies, SMS service)
+- [x] 02-02-PLAN.md — Session management, logout, password reset, account lockout
+- [x] 02-03-PLAN.md — User profiles and role-based access control
 
 ### Phase 3: Capsule Core
 **Goal**: Users can create, edit, and manage text capsules with visibility and unlock conditions at GPS locations
@@ -170,9 +170,9 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 |-------|----------------|--------|-----------|
 | 1. Foundation | 4/4 | Completed | 2026-04-12 |
 | 2. Auth & Identity | 3/3 | Completed | 2026-04-13 |
-| 3. Capsule Core | 6/7 | In Progress | - |
-| 4. Media Upload | 0/4 | Not Started | - |
-| 5. Unlock & Push | 0/5 | Not Started | - |
-| 6. Map & Discovery | 0/? | Not Started | - |
+| 3. Capsule Core | 7/7 | Completed | 2026-04-13 |
+| 4. Media Upload | 4/4 | Completed | 2026-04-13 |
+| 5. Unlock & Push | 5/5 | Completed | 2026-04-13 |
+| 6. Map & Discovery | 5/5 | Completed | 2026-04-14 |
 | 7. Social & Friends | 0/? | Not Started | - |
 | 8. Admin Dashboard | 0/? | Not Started | - |
