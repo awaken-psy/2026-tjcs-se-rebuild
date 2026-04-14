@@ -105,7 +105,14 @@ Plans:
   3. User can view full content (text + images) of unlocked capsules
   4. User receives push notification via JPush when a capsule they created or follow is unlocked
   5. Core unlock loop works without push -- app checks unlock status on foreground and displays unlockable capsules nearby
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 05-01-PLAN.md -- Bookmark模型和数据库迁移
+- [ ] 05-02-PLAN.md -- PushService抽象类和Mock+JPush双实现
+- [ ] 05-03-PLAN.md -- 时间触发解锁APScheduler定时任务
+- [ ] 05-04-PLAN.md -- 地点触发解锁API(位置上报+ST_DWithin)
+- [ ] 05-05-PLAN.md -- 收藏API端点
 
 ### Phase 6: Map & Discovery
 **Goal**: Users discover capsules spatially on a campus map and browse their own capsules in a timeline
@@ -157,7 +164,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 2. Auth & Identity | 3/3 | Completed | 2026-04-13 |
 | 3. Capsule Core | 6/7 | In Progress | - |
 | 4. Media Upload | 0/4 | Not Started | - |
-| 5. Unlock & Push | 0/? | Not Started | - |
+| 5. Unlock & Push | 0/5 | Not Started | - |
 | 6. Map & Discovery | 0/? | Not Started | - |
 | 7. Social & Friends | 0/? | Not Started | - |
 | 8. Admin Dashboard | 0/? | Not Started | - |
