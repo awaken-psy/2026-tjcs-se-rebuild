@@ -108,11 +108,11 @@ Plans:
 **Plans**: 5 plans
 
 Plans:
-- [ ] 05-01-PLAN.md -- Bookmark模型和数据库迁移
-- [ ] 05-02-PLAN.md -- PushService抽象类和Mock+JPush双实现
-- [ ] 05-03-PLAN.md -- 时间触发解锁APScheduler定时任务
-- [ ] 05-04-PLAN.md -- 地点触发解锁API(位置上报+ST_DWithin)
-- [ ] 05-05-PLAN.md -- 收藏API端点
+- [x] 05-01-PLAN.md -- Bookmark模型和数据库迁移
+- [x] 05-02-PLAN.md -- PushService抽象类和Mock+JPush双实现
+- [x] 05-03-PLAN.md -- 时间触发解锁APScheduler定时任务
+- [x] 05-04-PLAN.md -- 地点触发解锁API(位置上报+ST_DWithin)
+- [x] 05-05-PLAN.md -- 收藏API端点
 
 ### Phase 6: Map & Discovery
 **Goal**: Users discover capsules spatially on a campus map and browse their own capsules in a timeline
