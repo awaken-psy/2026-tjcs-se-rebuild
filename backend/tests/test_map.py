@@ -1,6 +1,15 @@
 """Test map API endpoints for spatial capsule discovery."""
+import json
+
 import pytest
+from geoalchemy2 import WKTElement
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import engine
+from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
+from app.models.friendship import Friendship, FriendshipStatus
+from app.models.user import User
 
 pytestmark = pytest.mark.asyncio
 
@@ -137,3 +146,268 @@ class TestMapCapsuleSummary:
         """Non-existent capsule returns 404."""
         response = await auth_client.get("/api/v1/map/capsules/99999/summary")
         assert response.status_code == 404
+
+
+class TestFriendsVisibility:
+    """Test friends-only visibility filtering on map (FRND-01, FRND-02)."""
+
+    async def test_friends_visibility_public_only_for_non_friend(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Non-friend user cannot see friends-only capsules on map. Per FRND-01."""
+        # Get user IDs
+        resp1 = await auth_client.get("/api/v1/users/me")
+        user1_id = resp1.json()["id"]
+
+        # Create friends-only capsule with user1
+        async with AsyncSession(engine) as db:
+            capsule = Capsule(
+                title="Friends Only Capsule",
+                content="Secret content for friends",
+                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                visibility=Visibility.friends,
+                status=CapsuleStatus.published,
+                unlock_type=UnlockType.none,
+                creator_id=user1_id,
+            )
+            db.add(capsule)
+            await db.commit()
+
+        # Query map with user2 (second_auth_client) - should NOT see friends-only capsule
+        response = await second_auth_client.get(
+            "/api/v1/map/capsules",
+            params={
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
+                "zoom": 14,
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        # Friends-only capsule should not be visible to non-friend
+        assert not any(c["title"] == "Friends Only Capsule" for c in data["capsules"])
+
+    async def test_friends_visibility_shows_friends_capsule(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Friend user can see friends-only capsules on map. Per FRND-02."""
+        # Get user IDs
+        resp1 = await auth_client.get("/api/v1/users/me")
+        user1_id = resp1.json()["id"]
+        resp2 = await second_auth_client.get("/api/v1/users/me")
+        user2_id = resp2.json()["id"]
+
+        # Create accepted friendship (user1 -> user2)
+        async with AsyncSession(engine) as db:
+            friendship = Friendship(
+                requester_id=user1_id,
+                accepter_id=user2_id,
+                status=FriendshipStatus.accepted,
+            )
+            db.add(friendship)
+
+            # Create friends-only capsule with user1
+            capsule = Capsule(
+                title="Friends Only Capsule",
+                content="Secret content for friends",
+                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                visibility=Visibility.friends,
+                status=CapsuleStatus.published,
+                unlock_type=UnlockType.none,
+                creator_id=user1_id,
+            )
+            db.add(capsule)
+            await db.commit()
+
+        # Query map with user2 - should see friends-only capsule
+        response = await second_auth_client.get(
+            "/api/v1/map/capsules",
+            params={
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
+                "zoom": 14,
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        # Friends-only capsule should be visible to friend
+        assert any(c["title"] == "Friends Only Capsule" for c in data["capsules"])
+
+    async def test_friends_capsule_excluded_after_friendship_ends(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Friends-only capsule becomes invisible when friendship ends. Per FRND-01."""
+        # Get user IDs
+        resp1 = await auth_client.get("/api/v1/users/me")
+        user1_id = resp1.json()["id"]
+        resp2 = await second_auth_client.get("/api/v1/users/me")
+        user2_id = resp2.json()["id"]
+
+        # Create rejected friendship (simulating ended friendship)
+        async with AsyncSession(engine) as db:
+            friendship = Friendship(
+                requester_id=user1_id,
+                accepter_id=user2_id,
+                status=FriendshipStatus.rejected,
+            )
+            db.add(friendship)
+
+            # Create friends-only capsule with user1
+            capsule = Capsule(
+                title="Friends Only Capsule Rejected",
+                content="Secret content",
+                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                visibility=Visibility.friends,
+                status=CapsuleStatus.published,
+                unlock_type=UnlockType.none,
+                creator_id=user1_id,
+            )
+            db.add(capsule)
+            await db.commit()
+
+        # Query map with user2 - should NOT see friends-only capsule
+        response = await second_auth_client.get(
+            "/api/v1/map/capsules",
+            params={
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
+                "zoom": 14,
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert not any(
+            c["title"] == "Friends Only Capsule Rejected" for c in data["capsules"]
+        )
+
+    async def test_friends_capsule_requires_unlock_status(
+        self, auth_client: AsyncClient, second_auth_client: AsyncClient
+    ):
+        """Friends capsules still need unlock conditions (status check). Per D-25."""
+        # Get user IDs
+        resp1 = await auth_client.get("/api/v1/users/me")
+        user1_id = resp1.json()["id"]
+        resp2 = await second_auth_client.get("/api/v1/users/me")
+        user2_id = resp2.json()["id"]
+
+        # Create accepted friendship
+        async with AsyncSession(engine) as db:
+            friendship = Friendship(
+                requester_id=user1_id,
+                accepter_id=user2_id,
+                status=FriendshipStatus.accepted,
+            )
+            db.add(friendship)
+
+            # Create friends-only capsule with DRAFT status (not published)
+            capsule = Capsule(
+                title="Draft Friends Capsule",
+                content="Draft content",
+                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                visibility=Visibility.friends,
+                status=CapsuleStatus.draft,
+                unlock_type=UnlockType.none,
+                creator_id=user1_id,
+            )
+            db.add(capsule)
+            await db.commit()
+
+        # Query map with user2 - should NOT see draft friends capsule
+        response = await second_auth_client.get(
+            "/api/v1/map/capsules",
+            params={
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
+                "zoom": 14,
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        # Draft capsule should not appear regardless of visibility
+        assert not any(c["title"] == "Draft Friends Capsule" for c in data["capsules"])
+
+    async def test_map_capsule_item_includes_visibility_field(
+        self, auth_client: AsyncClient
+    ):
+        """MapCapsuleItem includes visibility field for frontend rendering. Per D-22."""
+        # Get user ID
+        resp = await auth_client.get("/api/v1/users/me")
+        user_id = resp.json()["id"]
+
+        # Create public capsule
+        async with AsyncSession(engine) as db:
+            capsule = Capsule(
+                title="Public Capsule",
+                content="Public content",
+                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                visibility=Visibility.public,
+                status=CapsuleStatus.published,
+                unlock_type=UnlockType.none,
+                creator_id=user_id,
+            )
+            db.add(capsule)
+            await db.commit()
+
+        # Query map
+        response = await auth_client.get(
+            "/api/v1/map/capsules",
+            params={
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
+                "zoom": 14,
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["capsules"]) >= 1
+        # Check visibility field is present
+        for capsule in data["capsules"]:
+            assert "visibility" in capsule
+
+    async def test_owner_can_see_own_friends_capsule(
+        self, auth_client: AsyncClient
+    ):
+        """Owner can see their own friends-only capsules on map."""
+        # Get user ID
+        resp = await auth_client.get("/api/v1/users/me")
+        user_id = resp.json()["id"]
+
+        # Create friends-only capsule
+        async with AsyncSession(engine) as db:
+            capsule = Capsule(
+                title="My Friends Capsule",
+                content="My content",
+                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                visibility=Visibility.friends,
+                status=CapsuleStatus.published,
+                unlock_type=UnlockType.none,
+                creator_id=user_id,
+            )
+            db.add(capsule)
+            await db.commit()
+
+        # Query map with owner
+        response = await auth_client.get(
+            "/api/v1/map/capsules",
+            params={
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
+                "zoom": 14,
+            },
+        )
+        assert response.status_code == 200
+        data = response.json()
+        # Owner should see their own friends-only capsule
+        assert any(c["title"] == "My Friends Capsule" for c in data["capsules"])

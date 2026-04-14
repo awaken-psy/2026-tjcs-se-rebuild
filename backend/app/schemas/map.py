@@ -70,6 +70,7 @@ class MapCapsuleItem(BaseModel):
     tags: list[str] | None = None
     status: CapsuleStatus
     unlock_type: UnlockType
+    visibility: str
 
     model_config = {"from_attributes": True}
 
