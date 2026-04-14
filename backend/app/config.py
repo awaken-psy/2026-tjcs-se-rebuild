@@ -39,5 +39,10 @@ class Settings(BaseSettings):
     ALIBABA_SMS_SIGN_NAME: str = ""
     ALIBABA_SMS_TEMPLATE_CODE: str = ""
 
+    # Push Configuration (per D-02)
+    PUSH_PROVIDER: str = "mock"  # "mock" for dev, "jpush" for prod
+    JPUSH_APP_KEY: str = ""
+    JPUSH_MASTER_SECRET: str = ""
+
 
 settings = Settings()
