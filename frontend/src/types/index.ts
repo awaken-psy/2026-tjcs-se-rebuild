@@ -42,3 +42,27 @@ export interface HeatmapPoint {
   lng: number;
   intensity: number;
 }
+
+export interface Comment {
+  id: number;
+  capsule_id: number;
+  user_id: number;
+  content: string;
+  parent_id: number | null;
+  created_at: string;
+  user_display_name: string | null;
+  user_avatar_url: string | null;
+  replies?: Comment[];
+}
+
+export type ReportReason = 'SPAM' | 'FALSE_INFO' | 'INAPPROPRIATE' | 'COPYRIGHT' | 'OTHER';
+
+export interface Report {
+  id: number;
+  capsule_id: number;
+  capsule_title: string;
+  reason: ReportReason;
+  details: string | null;
+  status: 'pending' | 'reviewed' | 'resolved';
+  created_at: string;
+}
