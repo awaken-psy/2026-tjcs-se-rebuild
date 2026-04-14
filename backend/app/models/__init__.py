@@ -1,4 +1,5 @@
 from app.models.base import Base
+from app.models.bookmark import Bookmark
 from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
 from app.models.capsule_view import CapsuleView
 from app.models.comment import Comment
@@ -10,6 +11,7 @@ from app.models.user import User, UserRole
 
 __all__ = [
     "Base",
+    "Bookmark",
     "User",
     "UserRole",
     "Capsule",

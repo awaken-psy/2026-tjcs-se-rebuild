@@ -55,3 +55,6 @@ class User(Base):
     likes = relationship("Like", back_populates="user", lazy="selectin")
     reports = relationship("Report", back_populates="reporter", lazy="selectin")
     device_tokens = relationship("DeviceToken", back_populates="user", lazy="selectin")
+    bookmarks = relationship(
+        "Bookmark", back_populates="user", cascade="all, delete-orphan", lazy="selectin"
+    )
