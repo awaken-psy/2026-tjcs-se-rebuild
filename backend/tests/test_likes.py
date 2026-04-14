@@ -7,7 +7,7 @@ from httpx import AsyncClient
 from sqlalchemy import text
 
 from app.database import engine
-from app.models.capsule import CapsuleStatus
+from app.models.capsule import CapsuleStatus, UnlockType, Visibility
 
 
 @pytest.fixture
@@ -126,9 +126,31 @@ async def test_like_draft_capsule_returns_404(auth_client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_like_requires_auth(client: AsyncClient, unlocked_capsule: dict):
+async def test_like_requires_auth(client: AsyncClient):
     """Liking a capsule requires authentication."""
-    response = await client.post(f"/api/v1/likes/{unlocked_capsule['id']}")
+    # Create capsule via direct DB insert (not using auth_client fixture)
+    # to avoid cookie contamination
+    from geoalchemy2 import WKTElement
+
+    from app.database import AsyncSession, engine
+    from app.models.capsule import Capsule as CapsuleModel
+
+    async with AsyncSession(engine) as db:
+        capsule = CapsuleModel(
+            title="Test Capsule",
+            content="Content",
+            location=WKTElement("POINT(116.4 39.9)", srid=4326),
+            visibility=Visibility.public,
+            status=CapsuleStatus.unlocked,
+            unlock_type=UnlockType.none,
+        )
+        db.add(capsule)
+        await db.commit()
+        await db.refresh(capsule)
+        capsule_id = capsule.id
+
+    # Use unauthenticated client
+    response = await client.post(f"/api/v1/likes/{capsule_id}")
     assert response.status_code == 401
 
 

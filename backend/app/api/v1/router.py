@@ -7,6 +7,7 @@ from app.api.v1.capsules import router as capsules_router
 from app.api.v1.checkin import router as checkin_router
 from app.api.v1.comments import router as comments_router
 from app.api.v1.health import router as health_router
+from app.api.v1.likes import router as likes_router
 from app.api.v1.map import router as map_router
 from app.api.v1.media import router as media_router
 from app.api.v1.users import router as users_router
@@ -19,6 +20,7 @@ api_router.include_router(capsules_router)
 api_router.include_router(media_router)
 api_router.include_router(avatars_router)
 api_router.include_router(bookmarks_router, tags=["bookmarks"])
+api_router.include_router(likes_router, tags=["likes"])
 api_router.include_router(checkin_router, tags=["checkin"])
 api_router.include_router(comments_router, tags=["comments"])
 api_router.include_router(map_router, tags=["map"])
