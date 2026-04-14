@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from enum import Enum
+from typing import Self
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, model_validator
 
 
 class ReportReason(str, Enum):
@@ -23,13 +24,12 @@ class ReportCreate(BaseModel):
     reason: ReportReason
     details: str | None = None
 
-    @field_validator("details")
-    @classmethod
-    def validate_details_for_other(cls, v, info):
+    @model_validator(mode="after")
+    def validate_details_for_other(self) -> Self:
         """Details is required when reason is OTHER."""
-        if info.data.get("reason") == ReportReason.OTHER and not v:
+        if self.reason == ReportReason.OTHER and not self.details:
             raise ValueError("details is required when reason is OTHER")
-        return v
+        return self
 
 
 class ReportResponse(BaseModel):

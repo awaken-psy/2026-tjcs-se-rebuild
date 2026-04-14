@@ -7,7 +7,7 @@ from httpx import AsyncClient
 from sqlalchemy import text
 
 from app.database import engine
-from app.models.capsule import CapsuleStatus
+from app.models.capsule import Capsule, CapsuleStatus
 
 
 @pytest.fixture
@@ -146,14 +146,34 @@ async def test_create_report_invalid_reason_returns_422(
 
 
 @pytest.mark.asyncio
-async def test_create_report_requires_auth(
-    client: AsyncClient, published_capsule_for_report: dict
-):
+async def test_create_report_requires_auth(client: AsyncClient):
     """Creating report requires authentication."""
+    # Create a capsule using direct DB insertion to avoid auth
+    from geoalchemy2 import WKTElement
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.database import engine
+
+    async with AsyncSession(engine) as db:
+        capsule = Capsule(
+            title="Test Capsule",
+            content="Content",
+            location=WKTElement("POINT(116.35 39.95)", srid=4326),
+            visibility="public",
+            status=CapsuleStatus.published,
+            unlock_type="none",
+            creator_id=None,  # No creator
+        )
+        db.add(capsule)
+        await db.commit()
+        await db.refresh(capsule)
+        capsule_id = capsule.id
+
+    # Try to report without auth
     response = await client.post(
         "/api/v1/reports",
         json={
-            "capsule_id": published_capsule_for_report["id"],
+            "capsule_id": capsule_id,
             "reason": "SPAM",
         },
     )
