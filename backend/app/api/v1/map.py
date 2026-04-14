@@ -16,6 +16,7 @@ from app.schemas.map import (
 )
 from app.schemas.user import ErrorResponse
 from app.services.map import get_capsule_summary, get_capsules_in_bbox
+from app.services.heatmap import get_heatmap_cache
 from app.services.rate_limit import enforce_rate_limit
 
 logger = logging.getLogger(__name__)
@@ -104,9 +105,9 @@ async def get_heatmap(
     current_user: User = Depends(get_current_user),
 ) -> HeatmapResponse:
     """Get precomputed heatmap data for campus capsule density."""
-    # Placeholder implementation - heatmap data will be computed by background task
+    cache = get_heatmap_cache()
     return HeatmapResponse(
-        points=[],
-        updated_at=None,
-        total_count=0,
+        points=cache["points"],
+        updated_at=cache["updated_at"],
+        total_count=cache["total_count"],
     )
