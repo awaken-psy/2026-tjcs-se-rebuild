@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   },
   timelineLine: { flex: 1, height: 1, backgroundColor: '#ddd' },
   dateBadge: {
-    backgroundColor: '#6200ee',
+    backgroundColor: '#2f95dc',
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#6200ee',
+    backgroundColor: '#2f95dc',
   },
   timelineDotLine: {
     width: 2,

@@ -13,9 +13,9 @@ export function MapPin({ capsule, onPress }: MapPinProps) {
   // Convert WGS84 (backend) to GCJ-02 (Gaode)
   const gcjCoords = wgs84ToGcj02(capsule.latitude, capsule.longitude);
 
-  // Pin color based on status (D-14: Claude discretion)
-  // Green for unlocked, Orange for locked/published
-  const color = capsule.status === 'unlocked' ? '#4CAF50' : '#FF9800';
+  // Pin color based on status (per UI-SPEC Phase 7)
+  // Primary (#2f95dc) for unlocked, Secondary (gray) for locked
+  const color = capsule.status === 'unlocked' ? '#2f95dc' : '#9E9E9E';
 
   return (
     <Marker
@@ -43,6 +43,6 @@ const styles = StyleSheet.create({
   markerText: {
     color: '#fff',
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: 'bold',
   },
 });

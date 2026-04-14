@@ -18,7 +18,7 @@ export function CapsuleCard({ capsule, onPress }: CapsuleCardProps) {
     unlocked: 'Opened',
   }[capsule.status] || capsule.status;
 
-  const statusColor = capsule.status === 'unlocked' ? '#4CAF50' : '#FF9800';
+  const statusColor = capsule.status === 'unlocked' ? '#2f95dc' : '#9E9E9E';
 
   return (
     <Card
@@ -62,7 +62,7 @@ export function CapsuleCard({ capsule, onPress }: CapsuleCardProps) {
 const styles = StyleSheet.create({
   card: { marginHorizontal: 8, marginVertical: 4 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { flex: 1, marginRight: 8, fontSize: 16, fontWeight: '500' },
+  title: { flex: 1, marginRight: 8, fontSize: 16, fontWeight: 'bold' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
   statusText: { color: '#fff', fontSize: 11 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Platform, Text, NativeSyntheticEvent } from 'react-native';
-import { MapView, Marker, HeatMap, AMapSdk, Cluster } from 'react-native-amap3d';
+import { MapView, Circle, AMapSdk } from 'react-native-amap3d';
 import type { CameraPosition, LatLng } from 'react-native-amap3d';
 import Constants from 'expo-constants';
 import { FAB } from 'react-native-paper';
@@ -24,11 +24,17 @@ interface CameraEvent {
   };
 }
 
-// Initialize AMap SDK with platform-specific keys (per D-07)
+// Get API keys from config
 const gaodeAndroidKey = Constants.expoConfig?.extra?.gaodeAndroidKey || '';
 const gaodeIosKey = Constants.expoConfig?.extra?.gaodeIosKey || '';
 
-if (gaodeAndroidKey || gaodeIosKey) {
+// Check if we have valid keys (not placeholder values)
+const hasValidKey =
+  (Platform.OS === 'android' && gaodeAndroidKey && gaodeAndroidKey !== 'YOUR_ANDROID_KEY') ||
+  (Platform.OS === 'ios' && gaodeIosKey && gaodeIosKey !== 'YOUR_IOS_KEY');
+
+// Initialize AMap SDK with platform-specific key
+if (hasValidKey) {
   AMapSdk.init(
     Platform.select({
       android: gaodeAndroidKey,
@@ -48,20 +54,24 @@ export default function MapScreen() {
     setViewport, setLoading, isLoading, clearSelection,
   } = useMapStore();
 
-  // Fetch capsules when viewport changes
+  // Fetch capsules when filters change or map loads
   const fetchCapsules = useCallback(async () => {
+    const maxSpan = 0.1;
+    const latDelta = Math.min(viewport.latitudeDelta, maxSpan);
+    const lngDelta = Math.min(viewport.longitudeDelta, maxSpan);
+
+    const sw_lat = viewport.latitude - latDelta / 2;
+    const sw_lng = viewport.longitude - lngDelta / 2;
+    const ne_lat = viewport.latitude + latDelta / 2;
+    const ne_lng = viewport.longitude + lngDelta / 2;
+
     setLoading(true);
     try {
-      const sw_lat = viewport.latitude - viewport.latitudeDelta / 2;
-      const sw_lng = viewport.longitude - viewport.longitudeDelta / 2;
-      const ne_lat = viewport.latitude + viewport.latitudeDelta / 2;
-      const ne_lng = viewport.longitude + viewport.longitudeDelta / 2;
-
       const tags = filters.tags.length > 0 ? filters.tags.join(',') : undefined;
 
       const data = await getMapCapsules({
         sw_lat, sw_lng, ne_lat, ne_lng,
-        zoom: Math.round(15 - Math.log2(viewport.latitudeDelta * 100)), // Approximate zoom
+        zoom: Math.round(15 - Math.log2(latDelta * 100)),
         tags,
         status: filters.status || undefined,
       });
@@ -76,11 +86,11 @@ export default function MapScreen() {
   // Fetch heatmap when toggled visible
   useEffect(() => {
     if (heatmapVisible && heatmapPoints.length === 0) {
-      getHeatmap().then(data => setHeatmapPoints(data.points)).catch(console.error);
+      getHeatmap().then(data => setHeatmapPoints(data.points || [])).catch(console.error);
     }
   }, [heatmapVisible]);
 
-  // Initial fetch
+  // Fetch on map load or filter change
   useEffect(() => {
     if (isMapReady) {
       fetchCapsules();
@@ -104,10 +114,7 @@ export default function MapScreen() {
     });
   };
 
-  // Check if API keys are configured
-  const hasValidKey = (Platform.OS === 'android' && gaodeAndroidKey && gaodeAndroidKey !== 'YOUR_ANDROID_KEY') ||
-                      (Platform.OS === 'ios' && gaodeIosKey && gaodeIosKey !== 'YOUR_IOS_KEY');
-
+  // Check if running in Expo Go or missing valid keys
   if (!hasValidKey) {
     return (
       <View style={styles.container}>
@@ -130,7 +137,7 @@ export default function MapScreen() {
       <FilterBar />
 
       {isLoading && (
-        <ActivityIndicator size="large" style={styles.loading} color="#2196F3" />
+        <ActivityIndicator size="large" style={styles.loading} color="#2f95dc" />
       )}
 
       <MapView
@@ -144,7 +151,6 @@ export default function MapScreen() {
           zoom: 15,
         }}
         onLoad={() => setIsMapReady(true)}
-        onCameraIdle={handleCameraIdle}
         myLocationEnabled
         scaleControlsEnabled
         zoomControlsEnabled={false}
@@ -158,17 +164,22 @@ export default function MapScreen() {
           />
         ))}
 
-        {/* Heatmap overlay (D-23) */}
-        {heatmapVisible && heatmapPoints.length > 0 && (
-          <HeatMap
-            data={heatmapPoints.map(p => ({
-              latitude: p.lat,
-              longitude: p.lng,
-            }))}
-            radius={20}
-            opacity={0.6}
-          />
-        )}
+        {/* Heatmap overlay (D-23) - using circles to simulate density */}
+        {heatmapVisible && heatmapPoints.length > 0 && heatmapPoints.map((p, i) => {
+          const gcj = wgs84ToGcj02(p.lat, p.lng);
+          const intensity = p.intensity || 1;
+          const color = intensity > 0.7 ? '#ff0000' : intensity > 0.4 ? '#ffaa00' : '#00cc00';
+          return (
+            <Circle
+              key={`heat-${i}`}
+              center={{ latitude: gcj.lat, longitude: gcj.lng }}
+              radius={200 * intensity}
+              strokeWidth={0}
+              fillColor={color}
+              opacity={0.4}
+            />
+          );
+        })}
       </MapView>
 
       {/* Heatmap toggle button (D-23) */}
