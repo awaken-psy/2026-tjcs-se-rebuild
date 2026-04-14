@@ -15,8 +15,8 @@ class TestMapCapsulesBbox:
             params={
                 "sw_lat": 0.0,
                 "sw_lng": 0.0,
-                "ne_lat": 1.0,
-                "ne_lng": 1.0,
+                "ne_lat": 0.05,
+                "ne_lng": 0.05,
                 "zoom": 14,
             },
         )
@@ -32,10 +32,10 @@ class TestMapCapsulesBbox:
         response = await auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.9,
-                "sw_lng": 116.3,
-                "ne_lat": 40.0,
-                "ne_lng": 116.4,
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
                 "zoom": 14,
             },
         )
@@ -51,8 +51,8 @@ class TestMapCapsulesBbox:
             params={
                 "sw_lat": 30.0,
                 "sw_lng": 100.0,
-                "ne_lat": 50.0,
-                "ne_lng": 130.0,
+                "ne_lat": 31.0,
+                "ne_lng": 101.0,
                 "zoom": 5,
             },
         )
@@ -63,10 +63,10 @@ class TestMapCapsulesBbox:
         response = await client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.9,
-                "sw_lng": 116.3,
-                "ne_lat": 40.0,
-                "ne_lng": 116.4,
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
                 "zoom": 14,
             },
         )
@@ -83,10 +83,10 @@ class TestMapCapsulesFilter:
         response = await auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.9,
-                "sw_lng": 116.3,
-                "ne_lat": 40.0,
-                "ne_lng": 116.4,
+                "sw_lat": 39.94,
+                "sw_lng": 116.34,
+                "ne_lat": 39.96,
+                "ne_lng": 116.36,
                 "zoom": 14,
                 "tags": "graduation,memory",
             },
@@ -103,10 +103,10 @@ class TestMapCapsulesFilter:
         response = await auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.9,
-                "sw_lng": 116.3,
-                "ne_lat": 40.0,
-                "ne_lng": 116.4,
+                "sw_lat": 39.95,
+                "sw_lng": 116.35,
+                "ne_lat": 39.97,
+                "ne_lng": 116.37,
                 "zoom": 14,
                 "status": "unlocked",
             },

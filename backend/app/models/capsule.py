@@ -41,7 +41,7 @@ class Capsule(Base):
     unlock_type: Mapped[UnlockType] = mapped_column(
         Enum(UnlockType), default=UnlockType.none, server_default="none"
     )
-    unlock_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    unlock_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     visibility: Mapped[Visibility] = mapped_column(
         Enum(Visibility), default=Visibility.private, server_default="private"
     )

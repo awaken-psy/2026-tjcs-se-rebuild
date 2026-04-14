@@ -2,7 +2,7 @@
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps.auth import get_current_user
@@ -55,15 +55,18 @@ async def get_map_capsules(
     """Query capsules within bounding box for map display."""
     enforce_rate_limit(current_user.id, limit=30, window=60)
 
-    map_request = MapCapsulesRequest(
-        sw_lat=sw_lat,
-        sw_lng=sw_lng,
-        ne_lat=ne_lat,
-        ne_lng=ne_lng,
-        zoom=zoom,
-        tags=tags,
-        status=status,
-    )
+    try:
+        map_request = MapCapsulesRequest(
+            sw_lat=sw_lat,
+            sw_lng=sw_lng,
+            ne_lat=ne_lat,
+            ne_lng=ne_lng,
+            zoom=zoom,
+            tags=tags,
+            status=status,
+        )
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e.errors()[0]["msg"]))
 
     capsules = await get_capsules_in_bbox(db, map_request, current_user.id)
     return MapCapsulesResponse(capsules=capsules, total=len(capsules))
