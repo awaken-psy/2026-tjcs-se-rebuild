@@ -9,6 +9,7 @@ from httpx import AsyncClient
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database import engine
 from app.models.admin_log import AdminActionType, AdminLog
 from app.models.capsule import Capsule, CapsuleStatus
 from app.models.report import Report, ReportStatus
