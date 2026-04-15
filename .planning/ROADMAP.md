@@ -185,3 +185,14 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 6. Map & Discovery | 5/5 | Completed | 2026-04-14 |
 | 7. Social & Friends | 7/7 | Completed | 2026-04-15 |
 | 8. Admin Dashboard | 0/? | Not Started | - |
+
+## Backlog
+
+### Phase 999.1: 401未认证直接跳转login页 (BACKLOG)
+
+**Goal:** 当API返回401未认证错误时，前端应直接跳转到登录页面，而不是停留在当前页面或显示错误提示
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
