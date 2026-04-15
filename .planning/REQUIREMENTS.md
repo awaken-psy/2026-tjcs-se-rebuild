@@ -79,7 +79,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **ADMN-02**: Admin can view and process user reports (dismiss or take action)
 - [ ] **ADMN-03**: Admin can view user list and ban/unban users
 - [ ] **ADMN-04**: Admin can view system statistics dashboard (total users, capsules, daily active users, unlock events)
-- [ ] **ADMN-05**: Admin can view moderation action log
+- [x] **ADMN-05**: Admin can view moderation action log
 
 ### Push Notifications
 
@@ -172,7 +172,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ADMN-02 | Phase 8 | Pending |
 | ADMN-03 | Phase 8 | Pending |
 | ADMN-04 | Phase 8 | Pending |
-| ADMN-05 | Phase 8 | Pending |
+| ADMN-05 | Phase 8 | Complete |
 
 **Coverage:**
 - v1 requirements: 40 total
