@@ -1,7 +1,7 @@
 """Admin API endpoints for administrative functions."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -11,11 +11,46 @@ from app.models.admin_log import AdminActionType, AdminLog
 from app.models.capsule import Capsule
 from app.models.report import Report, ReportStatus
 from app.models.user import User, UserRole
-from app.schemas.admin import ProcessReportAction, ProcessReportRequest, ProcessReportResponse
+from app.schemas.admin import (
+    AdminLogListResponse,
+    AdminLogResponse,
+    ProcessReportAction,
+    ProcessReportRequest,
+    ProcessReportResponse,
+    SystemStatsResponse,
+    UserManageResponse,
+    UserSearchRequest,
+)
 from app.schemas.report import ReportListResponse, ReportResponse
 from app.services.push import get_push_service
+from app.services.stats import get_system_stats
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get(
+    "/stats",
+    response_model=SystemStatsResponse,
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Admin role required"},
+    },
+)
+async def get_admin_stats(
+    current_user: User = Depends(require_role(UserRole.admin)),
+    db: AsyncSession = Depends(get_db),
+) -> SystemStatsResponse:
+    """
+    Get system statistics dashboard per D-21, D-22, D-23.
+
+    Returns 4 metrics:
+    - total_users: Total number of users in the system
+    - total_capsules: Total number of non-deleted capsules
+    - daily_active_users: Users with updated_at today
+    - daily_unlock_events: Capsules unlocked today
+    """
+    stats = await get_system_stats(db)
+    return SystemStatsResponse(**stats)
 
 
 @router.get(
@@ -240,3 +275,89 @@ async def process_report(
         report_id=report_id,
         action_taken=action_taken,
     )
+
+
+@router.get(
+    "/users",
+    response_model=dict,
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Admin role required"},
+    },
+)
+async def search_users(
+    query: str | None = Query(None, description="Search by ID, email, or phone"),
+    page: int = Query(1, ge=1, le=100, description="Page number"),
+    page_size: int = Query(20, ge=1, le=100, description="Items per page"),
+    current_user: User = Depends(require_role(UserRole.admin)),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Search users by ID, email, or phone (exact match per D-14)."""
+    offset = (page - 1) * page_size
+
+    # Build query based on search term
+    if query:
+        # Try parsing as int for ID search
+        try:
+            user_id = int(query)
+            # Search by ID (exact match)
+            count_result = await db.execute(
+                select(func.count(User.id)).where(User.id == user_id)
+            )
+            total = count_result.scalar() or 0
+
+            result = await db.execute(
+                select(User)
+                .where(User.id == user_id)
+                .order_by(User.created_at.desc())
+                .offset(offset)
+                .limit(page_size)
+            )
+        except ValueError:
+            # Not an int, search email or phone (exact match per D-14)
+            count_result = await db.execute(
+                select(func.count(User.id)).where(
+                    or_(User.email == query, User.phone == query)
+                )
+            )
+            total = count_result.scalar() or 0
+
+            result = await db.execute(
+                select(User)
+                .where(or_(User.email == query, User.phone == query))
+                .order_by(User.created_at.desc())
+                .offset(offset)
+                .limit(page_size)
+            )
+    else:
+        # No query, return paginated list of all users
+        count_result = await db.execute(select(func.count(User.id)))
+        total = count_result.scalar() or 0
+
+        result = await db.execute(
+            select(User)
+            .order_by(User.created_at.desc())
+            .offset(offset)
+            .limit(page_size)
+        )
+
+    users = result.scalars().all()
+
+    items = [
+        UserManageResponse(
+            id=user.id,
+            display_name=user.display_name,
+            email=user.email,
+            phone=user.phone,
+            created_at=user.created_at,
+            is_active=user.is_active,
+        )
+        for user in users
+    ]
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
