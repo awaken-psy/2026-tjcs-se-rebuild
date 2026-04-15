@@ -20,8 +20,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 6: Map & Discovery** - Gaode Maps integration, capsule pins, timeline, heatmap, filters
 - [x] **Phase 7: Social & Friends** - Likes, comments, bookmarks, reports, friend system, friends-only visibility
 - [x] **Phase 8: Admin Dashboard** - Moderation queue, user management, statistics, action log
-- [ ] **Phase 9: Fix FRND-01 Media Access** - **Gap Closure** - Fix friends-only capsule media access
-- [ ] **Phase 10: Complete Phase 8 Verification** - **Gap Closure** - Verify admin dashboard requirements
+- [x] **Phase 9: Fix FRND-01 Media Access** - **Gap Closure** - Fix friends-only capsule media access
+- [x] **Phase 10: Complete Phase 8 Verification** - **Gap Closure** - Verify admin dashboard requirements (completed 2026-04-15)
 - [ ] **Phase 11: Update REQUIREMENTS.md** - **Gap Closure** - Update checkboxes for satisfied requirements
 
 ## Phase Details
@@ -228,9 +228,9 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Unlock & Push | 5/5 | Completed | 2026-04-13 |
 | 6. Map & Discovery | 5/5 | Completed | 2026-04-14 |
 | 7. Social & Friends | 7/7 | Completed | 2026-04-15 |
-| 8. Admin Dashboard | 6/6 | Completed | 2026-04-16 |
-| 9. Fix FRND-01 Media Access | 0/0 | Pending |  |
-| 10. Complete Phase 8 Verification | 0/0 | Pending |  |
+| 8. Admin Dashboard | 5/6 | Partial | 2026-04-16 (08-06 UI not executed) |
+| 9. Fix FRND-01 Media Access | 1/1 | Completed | 2026-04-16 |
+| 10. Complete Phase 8 Verification | 1/1 | Complete   | 2026-04-15 |
 | 11. Update REQUIREMENTS.md | 0/0 | Pending |  |
 
 ## Backlog
@@ -239,7 +239,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 
 **Goal:** 当API返回401未认证错误时，前端应直接跳转到登录页面，而不是停留在当前页面或显示错误提示
 **Requirements:** TBD
-**Plans:** 5/6 plans executed
+**Plans:** 1/1 plans complete
 
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
