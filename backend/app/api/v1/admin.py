@@ -421,3 +421,119 @@ async def search_users(
         "page": page,
         "page_size": page_size,
     }
+
+
+@router.post(
+    "/users/{user_id}/ban",
+    response_model=UserManageResponse,
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Admin role required"},
+        404: {"description": "User not found"},
+        400: {"description": "User already banned"},
+    },
+)
+async def ban_user(
+    user_id: int,
+    current_user: User = Depends(require_role(UserRole.admin)),
+    db: AsyncSession = Depends(get_db),
+) -> UserManageResponse:
+    """Ban a user (set is_active=False)."""
+    # Get user
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail={"detail": "User not found", "code": "USER_NOT_FOUND"},
+        )
+
+    # Check if user is already banned
+    if not user.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail={"detail": "User is already banned", "code": "USER_ALREADY_BANNED"},
+        )
+
+    # Ban user
+    user.is_active = False
+
+    # Create AdminLog
+    admin_log = AdminLog(
+        admin_id=current_user.id,
+        action_type=AdminActionType.user_ban,
+        target_type="user",
+        target_id=user_id,
+    )
+    db.add(admin_log)
+
+    await db.commit()
+    await db.refresh(user)
+
+    return UserManageResponse(
+        id=user.id,
+        display_name=user.display_name,
+        email=user.email,
+        phone=user.phone,
+        created_at=user.created_at,
+        is_active=user.is_active,
+    )
+
+
+@router.post(
+    "/users/{user_id}/unban",
+    response_model=UserManageResponse,
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Admin role required"},
+        404: {"description": "User not found"},
+        400: {"description": "User is not banned"},
+    },
+)
+async def unban_user(
+    user_id: int,
+    current_user: User = Depends(require_role(UserRole.admin)),
+    db: AsyncSession = Depends(get_db),
+) -> UserManageResponse:
+    """Unban a user (set is_active=True)."""
+    # Get user
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail={"detail": "User not found", "code": "USER_NOT_FOUND"},
+        )
+
+    # Check if user is currently banned
+    if user.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail={"detail": "User is not banned", "code": "USER_NOT_BANNED"},
+        )
+
+    # Unban user
+    user.is_active = True
+
+    # Create AdminLog
+    admin_log = AdminLog(
+        admin_id=current_user.id,
+        action_type=AdminActionType.user_unban,
+        target_type="user",
+        target_id=user_id,
+    )
+    db.add(admin_log)
+
+    await db.commit()
+    await db.refresh(user)
+
+    return UserManageResponse(
+        id=user.id,
+        display_name=user.display_name,
+        email=user.email,
+        phone=user.phone,
+        created_at=user.created_at,
+        is_active=user.is_active,
+    )
