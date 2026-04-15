@@ -140,7 +140,7 @@ async def capsule_in_bbox(auth_client: AsyncClient) -> int:
         capsule = Capsule(
             title="Test Capsule in Bbox",
             content="Test content",
-            location=WKTElement("POINT(116.35 39.95)", srid=4326),
+            location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
             visibility=Visibility.public,
             status=CapsuleStatus.published,
             unlock_type=UnlockType.none,
@@ -165,7 +165,7 @@ async def capsule_with_tags(auth_client: AsyncClient) -> int:
         capsule = Capsule(
             title="Capsule with Tags",
             content="Tagged content",
-            location=WKTElement("POINT(116.35 39.95)", srid=4326),
+            location=WKTElement("POINT(121.2150 31.2847)", srid=4326),  # Near Tongji University
             tags=json.dumps(["graduation", "memory", "campus"]),
             visibility=Visibility.public,
             status=CapsuleStatus.published,
@@ -189,7 +189,7 @@ async def capsule_published(auth_client: AsyncClient) -> int:
         capsule = Capsule(
             title="Published Capsule",
             content="Public content",
-            location=WKTElement("POINT(116.35 39.95)", srid=4326),
+            location=WKTElement("POINT(121.2145 31.2840)", srid=4326),  # Near Tongji University
             visibility=Visibility.public,
             status=CapsuleStatus.published,
             unlock_type=UnlockType.none,
@@ -212,7 +212,7 @@ async def capsule_unlocked(auth_client: AsyncClient) -> int:
         capsule = Capsule(
             title="Unlocked Capsule",
             content="Unlocked content",
-            location=WKTElement("POINT(116.36 39.96)", srid=4326),
+            location=WKTElement("POINT(121.2160 31.2860)", srid=4326),  # Near Tongji University
             visibility=Visibility.public,
             status=CapsuleStatus.unlocked,
             unlock_type=UnlockType.time,

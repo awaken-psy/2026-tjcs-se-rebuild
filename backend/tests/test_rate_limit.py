@@ -149,8 +149,8 @@ class TestRateLimitEndpoint:
             json={
                 "title": "Test Capsule",
                 "content": "Test content",
-                "latitude": 39.9042,
-                "longitude": 116.4074,
+                "latitude": 31.2844,
+                "longitude": 121.2147,
                 "visibility": "private",
                 "unlock_type": "none",
             },
@@ -254,8 +254,8 @@ class TestRateLimitEndpoint:
             json={
                 "title": "User 1 Capsule",
                 "content": "Test content",
-                "latitude": 39.9042,
-                "longitude": 116.4074,
+                "latitude": 31.2844,
+                "longitude": 121.2147,
                 "visibility": "private",
                 "unlock_type": "none",
             },
@@ -276,8 +276,8 @@ class TestRateLimitEndpoint:
             json={
                 "title": "User 2 Capsule",
                 "content": "Test content",
-                "latitude": 39.9042,
-                "longitude": 116.4074,
+                "latitude": 31.2844,
+                "longitude": 121.2147,
                 "visibility": "private",
                 "unlock_type": "none",
             },

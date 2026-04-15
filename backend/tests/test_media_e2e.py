@@ -56,8 +56,8 @@ async def setup_user_and_capsule(auth_client: AsyncClient):
         json={
             "title": "E2E Test Capsule",
             "content": "Test content",
-            "latitude": 39.9042,
-            "longitude": 116.4074,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "private",
             "unlock_type": "none",
         },

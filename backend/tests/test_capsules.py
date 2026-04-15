@@ -20,8 +20,8 @@ async def test_create_capsule(auth_client: AsyncClient):
         json={
             "title": "Test Capsule",
             "content": "Test content",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "geofence_radius": 100.0,
             "visibility": "private",
             "unlock_type": "none",
@@ -512,8 +512,8 @@ async def test_public_capsule_non_owner_sees_full_content(
         json={
             "title": "Public Test",
             "content": "Full visible content for non-owner",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -624,8 +624,8 @@ class TestFriendsVisibilityCapsules:
                 {
                     "t": "Friends Capsule",
                     "c": "Secret friend content",
-                    "lat": 39.95,
-                    "lng": 116.35,
+                    "lat": 31.2844,
+                    "lng": 121.2147,
                     "v": Visibility.friends.value,
                     "st": CapsuleStatus.published.value,
                     "ut": UnlockType.none.value,
@@ -669,8 +669,8 @@ class TestFriendsVisibilityCapsules:
                 {
                     "t": "Friends Only",
                     "c": "Secret content",
-                    "lat": 39.95,
-                    "lng": 116.35,
+                    "lat": 31.2844,
+                    "lng": 121.2147,
                     "v": Visibility.friends.value,
                     "st": CapsuleStatus.published.value,
                     "ut": UnlockType.none.value,
@@ -713,8 +713,8 @@ class TestFriendsVisibilityCapsules:
                 {
                     "t": "Private Bookmarked",
                     "c": "Bookmarked content",
-                    "lat": 39.95,
-                    "lng": 116.35,
+                    "lat": 31.2844,
+                    "lng": 121.2147,
                     "v": Visibility.private.value,
                     "st": CapsuleStatus.published.value,
                     "ut": UnlockType.none.value,
@@ -773,8 +773,8 @@ class TestFriendsVisibilityCapsules:
                 {
                     "t": "Hidden Friends Capsule",
                     "c": "Hidden content",
-                    "lat": 39.95,
-                    "lng": 116.35,
+                    "lat": 31.2844,
+                    "lng": 121.2147,
                     "v": Visibility.friends.value,
                     "st": CapsuleStatus.published.value,
                     "ut": UnlockType.none.value,
@@ -804,8 +804,8 @@ class TestVisibilityUpdate:
             "/api/v1/capsules",
             json={
                 "title": "Public to Friends",
-                "latitude": 39.9,
-                "longitude": 116.4,
+                "latitude": 31.2844,
+                "longitude": 121.2147,
                 "visibility": "public",
             },
         )
@@ -830,8 +830,8 @@ class TestVisibilityUpdate:
             "/api/v1/capsules",
             json={
                 "title": "Friends to Private",
-                "latitude": 39.9,
-                "longitude": 116.4,
+                "latitude": 31.2844,
+                "longitude": 121.2147,
                 "visibility": "friends",
             },
         )
@@ -856,8 +856,8 @@ class TestVisibilityUpdate:
             "/api/v1/capsules",
             json={
                 "title": "Owner Only",
-                "latitude": 39.9,
-                "longitude": 116.4,
+                "latitude": 31.2844,
+                "longitude": 121.2147,
                 "visibility": "public",
             },
         )
@@ -886,8 +886,8 @@ class TestVisibilityUpdate:
             "/api/v1/capsules",
             json={
                 "title": "Unlocked Capsule",
-                "latitude": 39.9,
-                "longitude": 116.4,
+                "latitude": 31.2844,
+                "longitude": 121.2147,
                 "visibility": "public",
             },
         )

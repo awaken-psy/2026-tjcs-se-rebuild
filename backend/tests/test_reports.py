@@ -18,8 +18,8 @@ async def published_capsule_for_report(auth_client: AsyncClient) -> dict:
         json={
             "title": "Report Test Capsule",
             "content": "Content that might be reported",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -158,7 +158,7 @@ async def test_create_report_requires_auth(client: AsyncClient):
         capsule = Capsule(
             title="Test Capsule",
             content="Content",
-            location=WKTElement("POINT(116.35 39.95)", srid=4326),
+            location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
             visibility="public",
             status=CapsuleStatus.published,
             unlock_type="none",
@@ -272,8 +272,8 @@ async def test_list_my_reports_only_own_reports(
         json={
             "title": "Other User Capsule",
             "content": "Content",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },

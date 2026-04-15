@@ -18,8 +18,8 @@ async def published_capsule(auth_client: AsyncClient) -> dict:
         json={
             "title": "Bookmark Test Capsule",
             "content": "Secret bookmarked content",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -104,8 +104,8 @@ async def test_create_bookmark_draft_capsule_returns_404(
         json={
             "title": "Draft Capsule",
             "content": "Hidden",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -248,8 +248,8 @@ async def test_unlocked_public_capsule_non_owner_sees_content(
         json={
             "title": "Public Capsule",
             "content": "This is the full secret content",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },

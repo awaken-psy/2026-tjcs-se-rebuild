@@ -41,10 +41,10 @@ class TestMapCapsulesBbox:
         response = await auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
             },
         )
@@ -72,10 +72,10 @@ class TestMapCapsulesBbox:
         response = await client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
             },
         )
@@ -92,10 +92,10 @@ class TestMapCapsulesFilter:
         response = await auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
                 "tags": "graduation,memory",
             },
@@ -112,10 +112,10 @@ class TestMapCapsulesFilter:
         response = await auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.95,
-                "sw_lng": 116.35,
-                "ne_lat": 39.97,
-                "ne_lng": 116.37,
+                "sw_lat": 31.28,
+                "sw_lng": 121.21,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
                 "status": "unlocked",
             },
@@ -164,7 +164,7 @@ class TestFriendsVisibility:
             capsule = Capsule(
                 title="Friends Only Capsule",
                 content="Secret content for friends",
-                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
                 visibility=Visibility.friends,
                 status=CapsuleStatus.published,
                 unlock_type=UnlockType.none,
@@ -177,10 +177,10 @@ class TestFriendsVisibility:
         response = await second_auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
             },
         )
@@ -212,7 +212,7 @@ class TestFriendsVisibility:
             capsule = Capsule(
                 title="Friends Only Capsule",
                 content="Secret content for friends",
-                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
                 visibility=Visibility.friends,
                 status=CapsuleStatus.published,
                 unlock_type=UnlockType.none,
@@ -225,10 +225,10 @@ class TestFriendsVisibility:
         response = await second_auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
             },
         )
@@ -260,7 +260,7 @@ class TestFriendsVisibility:
             capsule = Capsule(
                 title="Friends Only Capsule Rejected",
                 content="Secret content",
-                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
                 visibility=Visibility.friends,
                 status=CapsuleStatus.published,
                 unlock_type=UnlockType.none,
@@ -273,10 +273,10 @@ class TestFriendsVisibility:
         response = await second_auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
             },
         )
@@ -309,7 +309,7 @@ class TestFriendsVisibility:
             capsule = Capsule(
                 title="Draft Friends Capsule",
                 content="Draft content",
-                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
                 visibility=Visibility.friends,
                 status=CapsuleStatus.draft,
                 unlock_type=UnlockType.none,
@@ -322,10 +322,10 @@ class TestFriendsVisibility:
         response = await second_auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
             },
         )
@@ -347,7 +347,7 @@ class TestFriendsVisibility:
             capsule = Capsule(
                 title="Public Capsule",
                 content="Public content",
-                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
                 visibility=Visibility.public,
                 status=CapsuleStatus.published,
                 unlock_type=UnlockType.none,
@@ -360,10 +360,10 @@ class TestFriendsVisibility:
         response = await auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
             },
         )
@@ -387,7 +387,7 @@ class TestFriendsVisibility:
             capsule = Capsule(
                 title="My Friends Capsule",
                 content="My content",
-                location=WKTElement("POINT(116.35 39.95)", srid=4326),
+                location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
                 visibility=Visibility.friends,
                 status=CapsuleStatus.published,
                 unlock_type=UnlockType.none,
@@ -400,10 +400,10 @@ class TestFriendsVisibility:
         response = await auth_client.get(
             "/api/v1/map/capsules",
             params={
-                "sw_lat": 39.94,
-                "sw_lng": 116.34,
-                "ne_lat": 39.96,
-                "ne_lng": 116.36,
+                "sw_lat": 31.27,
+                "sw_lng": 121.20,
+                "ne_lat": 31.30,
+                "ne_lng": 121.23,
                 "zoom": 14,
             },
         )

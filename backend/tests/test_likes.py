@@ -18,8 +18,8 @@ async def published_capsule(auth_client: AsyncClient) -> dict:
         json={
             "title": "Like Test Capsule",
             "content": "Content to be liked",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -42,8 +42,8 @@ async def unlocked_capsule(auth_client: AsyncClient) -> dict:
         json={
             "title": "Unlocked Capsule",
             "content": "Content for unlocked capsule",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -111,8 +111,8 @@ async def test_like_draft_capsule_returns_404(auth_client: AsyncClient):
         json={
             "title": "Draft Capsule",
             "content": "Hidden",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -139,7 +139,7 @@ async def test_like_requires_auth(client: AsyncClient):
         capsule = CapsuleModel(
             title="Test Capsule",
             content="Content",
-            location=WKTElement("POINT(116.4 39.9)", srid=4326),
+            location=WKTElement("POINT(121.2147 31.2844)", srid=4326),  # Tongji University Jiading Campus
             visibility=Visibility.public,
             status=CapsuleStatus.unlocked,
             unlock_type=UnlockType.none,
@@ -185,8 +185,8 @@ async def test_like_private_capsule_by_non_owner_returns_404(
         json={
             "title": "Private Capsule",
             "content": "Private content",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "private",
             "unlock_type": "none",
         },

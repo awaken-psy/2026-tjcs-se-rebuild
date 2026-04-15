@@ -18,8 +18,8 @@ async def published_capsule_for_comments(auth_client: AsyncClient) -> dict:
         json={
             "title": "Comment Test Capsule",
             "content": "Content for commenting",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -42,8 +42,8 @@ async def unlocked_capsule_for_comments(auth_client: AsyncClient) -> dict:
         json={
             "title": "Unlocked Comment Capsule",
             "content": "Unlocked content for commenting",
-            "latitude": 39.91,
-            "longitude": 116.41,
+            "latitude": 31.2944,
+            "longitude": 121.2247,
             "visibility": "public",
             "unlock_type": "none",
         },
@@ -129,8 +129,8 @@ async def test_create_comment_on_draft_returns_404(auth_client: AsyncClient):
         json={
             "title": "Draft Capsule",
             "content": "Hidden",
-            "latitude": 39.9,
-            "longitude": 116.4,
+            "latitude": 31.2844,
+            "longitude": 121.2147,
             "visibility": "public",
             "unlock_type": "none",
         },
