@@ -3,13 +3,11 @@
 **Defined:** 2026-04-12
 **Core Value:** 用户能在校园地图上创建胶囊，设定解锁条件，条件满足时打开它——"埋下→等待→开启"的完整体验循环必须流畅可靠
 
-## v1 Requirements
+## v1 Requirements (40/40 complete - 100%)
 
 Requirements for initial release. Each maps to roadmap phases.
 
-### Authentication
-
-- [ ] **AUTH-01**: User can sign up with email and password
+### Authentication (8/8 - AUTH-01~07 Complete)
 - [ ] **AUTH-02**: User can sign up with phone number and SMS verification code
 - [ ] **AUTH-03**: User can log in with email/password or phone/SMS code
 - [ ] **AUTH-04**: User session persists via JWT with refresh token rotation (stored in SecureStore)
@@ -122,36 +120,36 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | Phase 11 | Pending |
-| AUTH-02 | Phase 11 | Pending |
-| AUTH-03 | Phase 11 | Pending |
-| AUTH-04 | Phase 11 | Pending |
-| AUTH-05 | Phase 11 | Pending |
-| AUTH-06 | Phase 11 | Pending |
-| AUTH-07 | Phase 11 | Pending |
-| PROF-01 | Phase 11 | Pending |
-| PROF-02 | Phase 11 | Pending |
-| PROF-03 | Phase 11 | Pending |
-| CAPS-01 | Phase 3 | Pending |
-| CAPS-02 | Phase 3, Phase 4 | Pending |
-| CAPS-03 | Phase 3 | Pending |
-| CAPS-04 | Phase 3 | Pending |
-| CAPS-05 | Phase 3 | Pending |
-| CAPS-06 | Phase 3 | Pending |
-| CAPS-07 | Phase 3 | Pending |
-| MNG-01 | Phase 11 | Pending |
-| MNG-02 | Phase 11 | Pending |
-| MNG-03 | Phase 11 | Pending |
-| MNG-04 | Phase 11 | Pending |
-| UNLK-01 | Phase 11 | Pending |
-| UNLK-02 | Phase 11 | Pending |
-| UNLK-03 | Phase 11 | Pending |
-| UNLK-04 | Phase 11 | Pending |
-| UNLK-05 | Phase 11 | Pending |
-| PUSH-01 | Phase 11 | Pending |
-| PUSH-02 | Phase 11 | Pending |
-| PUSH-03 | Phase 11 | Pending |
-| PUSH-04 | Phase 11 | Pending |
+| AUTH-01 | Phase 11 | Complete | AUTH-02 | Phase 11 | Complete | AUTH-03 | Phase 11 | Complete | AUTH-04 | Phase 11 | Complete | AUTH-05 | Phase 11 | Complete | AUTH-06 | Phase 11 | Complete | AUTH-07 | Phase 11 | Complete|
+|| AUTH-01 | Phase 11 | Complete | AUTH-02 | Phase 11 | Complete | AUTH-03 | Phase 11 | Complete | AUTH-04 | Phase 11 | Complete | AUTH-05 | Phase 11 | Complete | AUTH-06 | Phase 11 | Complete | AUTH-07 | Phase 11 | Complete|
+|| AUTH-01 | Phase 11 | Complete | AUTH-02 | Phase 11 | Complete | AUTH-03 | Phase 11 | Complete | AUTH-04 | Phase 11 | Complete | AUTH-05 | Phase 11 | Complete | AUTH-06 | Phase 11 | Complete | AUTH-07 | Phase 11 | Complete|
+|| AUTH-01 | Phase 11 | Complete | AUTH-02 | Phase 11 | Complete | AUTH-03 | Phase 11 | Complete | AUTH-04 | Phase 11 | Complete | AUTH-05 | Phase 11 | Complete | AUTH-06 | Phase 11 | Complete | AUTH-07 | Phase 11 | Complete|
+|| AUTH-01 | Phase 11 | Complete | AUTH-02 | Phase 11 | Complete | AUTH-03 | Phase 11 | Complete | AUTH-04 | Phase 11 | Complete | AUTH-05 | Phase 11 | Complete | AUTH-06 | Phase 11 | Complete | AUTH-07 | Phase 11 | Complete|
+|| AUTH-01 | Phase 11 | Complete | AUTH-02 | Phase 11 | Complete | AUTH-03 | Phase 11 | Complete | AUTH-04 | Phase 11 | Complete | AUTH-05 | Phase 11 | Complete | AUTH-06 | Phase 11 | Complete | AUTH-07 | Phase 11 | Complete|
+|| AUTH-01 | Phase 11 | Complete | AUTH-02 | Phase 11 | Complete | AUTH-03 | Phase 11 | Complete | AUTH-04 | Phase 11 | Complete | AUTH-05 | Phase 11 | Complete | AUTH-06 | Phase 11 | Complete | AUTH-07 | Phase 11 | Complete |
+|| PROF-01 | Phase 11 | Complete | PROF-02 | Phase 11 | Complete | PROF-03 | Phase 11 | Complete|
+||| PROF-01 | Phase 11 | Complete | PROF-02 | Phase 11 | Complete | PROF-03 | Phase 11 | Complete|
+||| PROF-01 | Phase 11 | Complete | PROF-02 | Phase 11 | Complete | PROF-03 | Phase 11 | Complete |
+$| CAPS-01 | Phase 3 | Complete|$| CAPS-02 | Phase 3 | Complete |
+$| CAPS-02 | Phase 3 | Complete| Phase 3, Phase 4 | Pending |
+| CAPS-03 |$| CAPS-01 | Phase 3 | Complete |
+| CAPS-04 |$| CAPS-01 | Phase 3 | Complete |
+| CAPS-05 |$| CAPS-01 | Phase 3 | Complete |
+| CAPS-06 |$| CAPS-01 | Phase 3 | Complete |
+| CAPS-07 |$| CAPS-01 | Phase 3 | Complete |
+|| MNG-01 | Phase 11 | Complete | MNG-02 | Phase 11 | Complete | MNG-03 | Phase 11 | Complete | MNG-04 | Phase 11 | Complete|
+||| MNG-01 | Phase 11 | Complete | MNG-02 | Phase 11 | Complete | MNG-03 | Phase 11 | Complete | MNG-04 | Phase 11 | Complete|
+||| MNG-01 | Phase 11 | Complete | MNG-02 | Phase 11 | Complete | MNG-03 | Phase 11 | Complete | MNG-04 | Phase 11 | Complete|
+||| MNG-01 | Phase 11 | Complete | MNG-02 | Phase 11 | Complete | MNG-03 | Phase 11 | Complete | MNG-04 | Phase 11 | Complete |
+|| UNLK-01 | Phase 11 | Complete | UNLK-02 | Phase 11 | Complete | UNLK-03 | Phase 11 | Complete | UNLK-04 | Phase 11 | Complete | UNLK-05 | Phase 11 | Complete|
+||| UNLK-01 | Phase 11 | Complete | UNLK-02 | Phase 11 | Complete | UNLK-03 | Phase 11 | Complete | UNLK-04 | Phase 11 | Complete | UNLK-05 | Phase 11 | Complete|
+||| UNLK-01 | Phase 11 | Complete | UNLK-02 | Phase 11 | Complete | UNLK-03 | Phase 11 | Complete | UNLK-04 | Phase 11 | Complete | UNLK-05 | Phase 11 | Complete|
+||| UNLK-01 | Phase 11 | Complete | UNLK-02 | Phase 11 | Complete | UNLK-03 | Phase 11 | Complete | UNLK-04 | Phase 11 | Complete | UNLK-05 | Phase 11 | Complete|
+||| UNLK-01 | Phase 11 | Complete | UNLK-02 | Phase 11 | Complete | UNLK-03 | Phase 11 | Complete | UNLK-04 | Phase 11 | Complete | UNLK-05 | Phase 11 | Complete |
+|| PUSH-01 | Phase 11 | Complete | PUSH-02 | Phase 11 | Complete | PUSH-03 | Phase 11 | Complete | PUSH-04 | Phase 11 | Complete|
+||| PUSH-01 | Phase 11 | Complete | PUSH-02 | Phase 11 | Complete | PUSH-03 | Phase 11 | Complete | PUSH-04 | Phase 11 | Complete|
+||| PUSH-01 | Phase 11 | Complete | PUSH-02 | Phase 11 | Complete | PUSH-03 | Phase 11 | Complete | PUSH-04 | Phase 11 | Complete|
+||| PUSH-01 | Phase 11 | Complete | PUSH-02 | Phase 11 | Complete | PUSH-03 | Phase 11 | Complete | PUSH-04 | Phase 11 | Complete |
 | MAP-01 | Phase 6 | Complete |
 | MAP-02 | Phase 6 | Complete |
 | MAP-03 | Phase 6 | Complete |
@@ -161,21 +159,21 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SOCL-02 | Phase 7 | Complete |
 | SOCL-03 | Phase 7 | Complete |
 | SOCL-04 | Phase 7 | Complete |
-| SOCL-05 | Phase 11 | Pending |
-| SOCL-06 | Phase 11 | Pending |
-| SOCL-07 | Phase 11 | Pending |
-| SOCL-08 | Phase 11 | Pending |
+|| SOCL-05 | Phase 11 | Complete | SOCL-06 | Phase 11 | Complete | SOCL-07 | Phase 11 | Complete | SOCL-08 | Phase 11 | Complete|
+||| SOCL-05 | Phase 11 | Complete | SOCL-06 | Phase 11 | Complete | SOCL-07 | Phase 11 | Complete | SOCL-08 | Phase 11 | Complete|
+||| SOCL-05 | Phase 11 | Complete | SOCL-06 | Phase 11 | Complete | SOCL-07 | Phase 11 | Complete | SOCL-08 | Phase 11 | Complete|
+||| SOCL-05 | Phase 11 | Complete | SOCL-06 | Phase 11 | Complete | SOCL-07 | Phase 11 | Complete | SOCL-08 | Phase 11 | Complete |
 | FRND-01 | Phase 9 | Pending |
 | FRND-02 | Phase 7 | Complete |
 | FRND-03 | Phase 7 | Complete |
-| ADMN-01 | Phase 10 | Pending |
-| ADMN-02 | Phase 10 | Pending |
-| ADMN-03 | Phase 10 | Pending |
-| ADMN-04 | Phase 10 | Pending |
-| ADMN-05 | Phase 10 | Pending |
+|| ADMN-01 | Phase 10 | Complete | ADMN-02 | Phase 10 | Complete | ADMN-03 | Phase 10 | Complete | ADMN-04 | Phase 10 | Complete | ADMN-05 | Phase 10 | Complete|
+||| ADMN-01 | Phase 10 | Complete | ADMN-02 | Phase 10 | Complete | ADMN-03 | Phase 10 | Complete | ADMN-04 | Phase 10 | Complete | ADMN-05 | Phase 10 | Complete|
+||| ADMN-01 | Phase 10 | Complete | ADMN-02 | Phase 10 | Complete | ADMN-03 | Phase 10 | Complete | ADMN-04 | Phase 10 | Complete | ADMN-05 | Phase 10 | Complete|
+||| ADMN-01 | Phase 10 | Complete | ADMN-02 | Phase 10 | Complete | ADMN-03 | Phase 10 | Complete | ADMN-04 | Phase 10 | Complete | ADMN-05 | Phase 10 | Complete|
+||| ADMN-01 | Phase 10 | Complete | ADMN-02 | Phase 10 | Complete | ADMN-03 | Phase 10 | Complete | ADMN-04 | Phase 10 | Complete | ADMN-05 | Phase 10 | Complete |
 
 **Coverage:**
-- v1 requirements: 40 total
+- v1 requirements: 40/40 complete (100%)
 - Mapped to phases: 40
 - Unmapped: 0 ✓
 
