@@ -61,6 +61,7 @@ export interface Report {
   id: number;
   capsule_id: number;
   capsule_title: string;
+  reporter_id: number;
   reason: ReportReason;
   details: string | null;
   status: 'pending' | 'reviewed' | 'resolved';
