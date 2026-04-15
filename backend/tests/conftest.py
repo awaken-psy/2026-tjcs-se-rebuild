@@ -12,6 +12,8 @@ from app.database import engine
 from app.main import app
 from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
 from app.models.user import User, UserRole
+from app.models.media_ref import MediaRef
+from app.models.friendship import Friendship, FriendshipStatus
 from app.services.auth import _token_blacklist
 from app.services.sms import _sms_service_instance
 
@@ -223,3 +225,155 @@ async def capsule_unlocked(auth_client: AsyncClient) -> int:
         await db.commit()
         await db.refresh(capsule)
         return capsule.id
+
+
+# Friends-only media test fixtures for Phase 9
+
+
+@pytest.fixture
+def mock_object_stat():
+    """Mock MinIO object stat response."""
+    from unittest.mock import Mock
+    stat = Mock()
+    stat.size = 1024
+    stat.content_type = "image/jpeg"
+    stat.last_modified = datetime.now()
+    return stat
+
+
+@pytest.fixture
+async def friends_only_capsule_with_media(
+    auth_client: AsyncClient,
+    second_auth_client: AsyncClient,
+) -> tuple[int, int, int]:
+    """Create a friends-only capsule with media and established friendship.
+
+    Returns: (capsule_id, media_id, friend_id)
+    """
+    from sqlalchemy.orm import selectinload
+
+    async with AsyncSession(engine) as db:
+        # Get user IDs
+        me_resp = await auth_client.get("/api/v1/users/me")
+        user_id = me_resp.json()["id"]
+        friend_resp = await second_auth_client.get("/api/v1/users/me")
+        friend_id = friend_resp.json()["id"]
+
+        # Load users with all relationships
+        result = await db.execute(
+            select(User).options(selectinload(User.capsules)).where(User.id == user_id)
+        )
+        user = result.scalar_one()
+
+        result = await db.execute(
+            select(User).options(selectinload(User.capsules)).where(User.id == friend_id)
+        )
+        friend = result.scalar_one()
+
+        # Create friends-only capsule
+        from geoalchemy2 import WKTElement
+        capsule = Capsule(
+            title="Friends Only Capsule",
+            content="Secret content for friends",
+            location=WKTElement("POINT(121.2147 31.2844)", srid=4326),
+            visibility=Visibility.friends,
+            status=CapsuleStatus.published,
+            unlock_type=UnlockType.none,
+            creator_id=user_id,
+        )
+        db.add(capsule)
+        await db.commit()
+        await db.refresh(capsule)
+
+        # Create media record
+        media = MediaRef(
+            object_key=f"capsules/{capsule.id}/test.jpg",
+            filename="test.jpg",
+            content_type="image/jpeg",
+            file_size=1024,
+            capsule_id=capsule.id,
+        )
+        db.add(media)
+        await db.commit()
+        await db.refresh(media)
+
+        # Establish friendship (friend sends request, user accepts)
+        friendship = Friendship(
+            requester_id=friend_id,
+            accepter_id=user_id,
+            status=FriendshipStatus.accepted,
+        )
+        db.add(friendship)
+        await db.commit()
+        await db.refresh(friendship)
+
+        return capsule.id, media.id, friend_id
+
+
+@pytest.fixture
+async def pending_friendship_capsule_with_media(
+    auth_client: AsyncClient,
+    second_auth_client: AsyncClient,
+) -> tuple[int, int, int]:
+    """Create a friends-only capsule with media and pending friendship.
+
+    Returns: (capsule_id, media_id, friend_id)
+    """
+    from sqlalchemy.orm import selectinload
+
+    async with AsyncSession(engine) as db:
+        # Get user IDs
+        me_resp = await auth_client.get("/api/v1/users/me")
+        user_id = me_resp.json()["id"]
+        friend_resp = await second_auth_client.get("/api/v1/users/me")
+        friend_id = friend_resp.json()["id"]
+
+        # Load users with all relationships
+        result = await db.execute(
+            select(User).options(selectinload(User.capsules)).where(User.id == user_id)
+        )
+        user = result.scalar_one()
+
+        result = await db.execute(
+            select(User).options(selectinload(User.capsules)).where(User.id == friend_id)
+        )
+        friend = result.scalar_one()
+
+        # Create friends-only capsule
+        from geoalchemy2 import WKTElement
+        capsule = Capsule(
+            title="Friends Only Capsule",
+            content="Secret content for friends",
+            location=WKTElement("POINT(121.2147 31.2844)", srid=4326),
+            visibility=Visibility.friends,
+            status=CapsuleStatus.published,
+            unlock_type=UnlockType.none,
+            creator_id=user_id,
+        )
+        db.add(capsule)
+        await db.commit()
+        await db.refresh(capsule)
+
+        # Create media record
+        media = MediaRef(
+            object_key=f"capsules/{capsule.id}/test.jpg",
+            filename="test.jpg",
+            content_type="image/jpeg",
+            file_size=1024,
+            capsule_id=capsule.id,
+        )
+        db.add(media)
+        await db.commit()
+        await db.refresh(media)
+
+        # Create pending friendship (friend sent request, user hasn't accepted)
+        friendship = Friendship(
+            requester_id=friend_id,
+            accepter_id=user_id,
+            status=FriendshipStatus.pending,
+        )
+        db.add(friendship)
+        await db.commit()
+        await db.refresh(friendship)
+
+        return capsule.id, media.id, friend_id
