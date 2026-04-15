@@ -3,15 +3,17 @@
 Per D-20: Debounce prevents double-counting from rapid refreshes.
 Per D-21: Likes and unlocks update immediately.
 Per D-22: View count uses 1-minute debounce per user.
+Per D-23: Daily active users tracked via updated_at proxy.
 """
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.capsule import Capsule
+from app.models.capsule import Capsule, CapsuleStatus
 from app.models.capsule_view import CapsuleView
+from app.models.user import User
 from app.schemas.stats import CapsuleStats
 
 
@@ -160,3 +162,46 @@ async def get_capsule_stats(
         unlocks_count=row.unlocks_count,
         last_viewed_at=last_viewed,
     )
+
+
+async def get_system_stats(db: AsyncSession) -> dict:
+    """
+    Get dashboard statistics per D-21, D-22, D-23.
+
+    Returns:
+        dict: System statistics with total_users, total_capsules,
+              daily_active_users, daily_unlock_events.
+    """
+    today = datetime.now(timezone.utc).date()
+
+    # Total users
+    total_users = (await db.execute(select(func.count(User.id)))).scalar() or 0
+
+    # Total capsules (non-deleted)
+    total_capsules = (await db.execute(
+        select(func.count(Capsule.id)).where(Capsule.is_deleted == False)
+    )).scalar() or 0
+
+    # Daily active users (users with updated_at today)
+    # Per D-23: "users with login behavior today"
+    # Using updated_at as proxy for MVP
+    daily_active_users = (await db.execute(
+        select(func.count(User.id)).where(
+            func.date(User.updated_at) == today
+        )
+    )).scalar() or 0
+
+    # Daily unlock events (capsules unlocked today)
+    daily_unlock_events = (await db.execute(
+        select(func.count(Capsule.id)).where(
+            Capsule.status == CapsuleStatus.unlocked,
+            func.date(Capsule.updated_at) == today
+        )
+    )).scalar() or 0
+
+    return {
+        "total_users": total_users,
+        "total_capsules": total_capsules,
+        "daily_active_users": daily_active_users,
+        "daily_unlock_events": daily_unlock_events,
+    }
