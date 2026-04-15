@@ -246,12 +246,37 @@ class MediaUrlResponse(BaseModel):
 # --- Access control helper (per D-10, D-11, D-12) ---
 
 
+async def _is_friend_of(db: AsyncSession, user_id: int, creator_id: int) -> bool:
+    """Check if user_id is a confirmed friend of creator_id.
+
+    Per FRND-01: Friendship must be accepted (not pending/rejected).
+    """
+    if user_id == creator_id:
+        return True
+    result = await db.execute(
+        select(Friendship).where(
+            or_(
+                and_(
+                    Friendship.requester_id == user_id,
+                    Friendship.accepter_id == creator_id
+                ),
+                and_(
+                    Friendship.requester_id == creator_id,
+                    Friendship.accepter_id == user_id
+                )
+            ),
+            Friendship.status == FriendshipStatus.accepted
+        )
+    )
+    return result.scalar_one_or_none() is not None
+
+
 async def check_media_access(media: MediaRef, user: User, db: AsyncSession) -> bool:
     """Check if user has access to view a media item.
 
     Per D-10: Public capsules - any logged-in user.
     Per D-11: Owner always has access.
-    Per D-12: Friends-only - friend check deferred to Phase 7.
+    Per D-12: Friends-only - friend check per FRND-01.
     """
     capsule = await get_capsule_by_id(db, media.capsule_id)
     if not capsule:
@@ -267,24 +292,7 @@ async def check_media_access(media: MediaRef, user: User, db: AsyncSession) -> b
 
     # Friends-only: check friendship (FRND-01)
     if capsule.visibility == Visibility.friends:
-        if user.id == capsule.creator_id:
-            return True
-        result = await db.execute(
-            select(Friendship).where(
-                or_(
-                    and_(
-                        Friendship.requester_id == user.id,
-                        Friendship.accepter_id == capsule.creator_id
-                    ),
-                    and_(
-                        Friendship.requester_id == capsule.creator_id,
-                        Friendship.accepter_id == user.id
-                    )
-                ),
-                Friendship.status == FriendshipStatus.accepted
-            )
-        )
-        return result.scalar_one_or_none() is not None
+        return await _is_friend_of(db, user.id, capsule.creator_id)
 
     # Private: only owner
     return False
@@ -309,7 +317,10 @@ async def list_media(
     """List all media for a capsule.
 
     Per D-04: List all media for a capsule.
-    Owner can always list media. Non-owner can list media for public capsules.
+    Owner can always list media. Non-owner access based on visibility:
+    - Public: accessible to all logged-in users
+    - Friends-only: accessible to confirmed friends only (per FRND-01)
+    - Private: only owner
 
     Args:
         capsule_id: ID of the capsule.
@@ -330,16 +341,33 @@ async def list_media(
             ).model_dump(),
         )
 
-    # Owner can always list
+    # Check access control based on capsule visibility and friendship status
     is_owner = await verify_ownership(capsule, current_user.id)
-    if not is_owner and capsule.visibility != Visibility.public:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=ErrorResponse(
-                detail="Not authorized to view media for this capsule",
-                code="NOT_OWNER",
-            ).model_dump(),
-        )
+
+    if not is_owner:
+        if capsule.visibility == Visibility.public:
+            # Public capsules are accessible to all logged-in users
+            pass
+        elif capsule.visibility == Visibility.friends:
+            # Friends-only: check if user is a confirmed friend
+            is_friend = await _is_friend_of(db, current_user.id, capsule.creator_id)
+            if not is_friend:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=ErrorResponse(
+                        detail="Not authorized to view media for this capsule",
+                        code="NOT_FRIEND",
+                    ).model_dump(),
+                )
+        else:
+            # Private: only owner can access
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=ErrorResponse(
+                    detail="Not authorized to view media for this capsule",
+                    code="NOT_OWNER",
+                ).model_dump(),
+            )
 
     # Get ordered media list
     media_items = await get_media_by_capsule(db, capsule_id)
@@ -457,11 +485,17 @@ async def get_media_url(
 
     # Check access (per D-10, D-11, D-12)
     if not await check_media_access(media, current_user, db):
+        # Determine appropriate error code based on capsule visibility
+        capsule = await get_capsule_by_id(db, media.capsule_id)
+        error_code = "NOT_OWNER"
+        if capsule and capsule.visibility == Visibility.friends:
+            error_code = "NOT_FRIEND"
+
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=ErrorResponse(
                 detail="Not authorized to view this media",
-                code="NOT_OWNER",
+                code=error_code,
             ).model_dump(),
         )
 
