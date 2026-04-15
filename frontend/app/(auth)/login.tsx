@@ -21,7 +21,12 @@ export default function LoginScreen() {
       setUser(user);
       // Navigation happens automatically via _layout.tsx
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Login failed');
+      // Handle nested error structure: {detail: {detail: "message", code: "..."}}
+      const errorData = err.response?.data?.detail;
+      const errorMessage = typeof errorData === 'string'
+        ? errorData
+        : errorData?.detail || 'Login failed';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
