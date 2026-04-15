@@ -15,6 +15,8 @@ from app.database import get_db
 from app.models.media_ref import MediaRef
 from app.models.user import User
 from app.models.capsule import Capsule, Visibility
+from app.models.friendship import Friendship, FriendshipStatus
+from sqlalchemy import select, or_, and_
 from app.schemas.media import (
     PresignRequest,
     PresignResponse,
@@ -263,10 +265,26 @@ async def check_media_access(media: MediaRef, user: User, db: AsyncSession) -> b
     if capsule.visibility == Visibility.public:
         return True
 
-    # Friends-only: friend check deferred to Phase 7 (D-12)
+    # Friends-only: check friendship (FRND-01)
     if capsule.visibility == Visibility.friends:
-        # TODO: Check friendship in Phase 7
-        return False  # Temporarily deny until Phase 7 friendship logic is added
+        if user.id == capsule.creator_id:
+            return True
+        result = await db.execute(
+            select(Friendship).where(
+                or_(
+                    and_(
+                        Friendship.requester_id == user.id,
+                        Friendship.accepter_id == capsule.creator_id
+                    ),
+                    and_(
+                        Friendship.requester_id == capsule.creator_id,
+                        Friendship.accepter_id == user.id
+                    )
+                ),
+                Friendship.status == FriendshipStatus.accepted
+            )
+        )
+        return result.scalar_one_or_none() is not None
 
     # Private: only owner
     return False
