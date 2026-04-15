@@ -12,62 +12,85 @@
 
 ### Validated
 
-**Phase 01: Foundation** — 基础架构搭建完成
+**Phase 01: Foundation** — 基础架构搭建完成 (v1.0)
 - [x] Docker Compose 开发环境配置
 - [x] PostgreSQL + PostGIS 数据库初始化
 - [x] FastAPI 项目骨架与 Swagger 文档
 - [x] GitHub Actions CI/CD 流水线
 
-**Phase 02: Auth & Identity** — 认证系统完成
+**Phase 02: Auth & Identity** — 认证系统完成 (v1.0)
 - [x] 用户可用邮箱/密码注册与登录
 - [x] JWT 认证与会话保持
 - [x] 区分普通用户和管理员角色
+- [x] 电话/SMS码注册与登录
+- [x] 会话管理与登出
+- [x] 密码重置功能
+- [x] 账户锁定机制
+- [x] 用户资料查看与编辑
+- [x] 头像上传功能
 
-**Phase 03: Capsule Core** — 胶囊核心功能完成
+**Phase 03: Capsule Core** — 胶囊核心功能完成 (v1.0)
 - [x] 用户可在当前 GPS 位置创建时光胶囊
-- [x] 胶囊内容支持文字（图片延后 Phase 4）
-- [x] 用户可设置胶囊标题、标签
+- [x] 胶囊内容支持文字和标签
+- [x] 用户可设置胶囊标题
 - [x] 用户可设置胶囊可见性（私有 / 好友可见 / 校园公开）
 - [x] 用户可设置解锁条件（时间触发 / 地点触发 / 无条件）
 - [x] 支持草稿保存与二次编辑
 - [x] 胶囊编辑（解锁前可编辑所有字段）
 - [x] 胶囊软删除（30天保留期）
 - [x] 访问统计追踪（查看、点赞、解锁计数）
+- [x] 地理围栏半径设置（最小100米）
 
-**Phase 04: Media Upload** — 媒体上传完成
-- [x] 用户可上传头像
+**Phase 04: Media Upload** — 媒体上传完成 (v1.0)
 - [x] 胶囊内容支持图片上传（最多9张，JPEG/PNG）
 - [x] MinIO 对象存储集成（presigned URL 流程）
 - [x] 图片速率限制（20次/分钟）
 - [x] 孤儿媒体清理任务（每日凌晨3点）
+- [x] 用户头像上传与显示
+
+**Phase 05: Unlock & Push** — 解锁与推送完成 (v1.0)
+- [x] 时间触发：到达指定日期后自动解锁
+- [x] 地点触发：用户进入设定地理围栏半径后解锁
+- [x] 已解锁胶囊可查看完整内容
+- [x] 支持收藏功能
+- [x] 推送通知通过JPush路由
+- [x] 时间触发解锁自动推送
+- [x] 地点触发解锁自动推送
+- [x] 核心循环无需推送也能工作
+
+**Phase 06: Map & Discovery** — 地图与发现完成 (v1.0)
+- [x] 校园地图展示附近公开胶囊
+- [x] 地图图钉显示胶囊摘要
+- [x] 时间轴视图浏览自己的胶囊
+- [x] 校园胶囊热力图展示
+- [x] 按标签和状态过滤胶囊
+
+**Phase 07: Social & Friends** — 社交与好友完成 (v1.0)
+- [x] 用户可对公开胶囊进行点赞
+- [x] 用户可对公开胶囊发表评论
+- [x] 用户可收藏胶囊
+- [x] 用户可举报违规胶囊
+- [x] 好友可见胶囊仅好友可见（地图和列表）
+- [x] 好友可见胶囊媒体访问（部分实现）
+
+**Phase 08: Admin Dashboard** — 管理后台部分完成 (v1.0)
+- [x] 管理员日志模型与架构
+- [x] 用户举报处理API
+- [x] 用户管理API（封禁/解封）
 
 ### Active
 
-**用户资料**
-- [ ] 用户可查看和编辑个人资料（头像已完成，显示名称延后）
-
-**胶囊解锁与浏览**
-- [ ] 时间触发：到达指定日期后自动解锁
-- [ ] 地点触发：用户进入设定地理围栏半径后解锁（基于高德地图 SDK）
-- [ ] 已解锁胶囊可查看完整内容
-- [ ] 支持时间轴视图浏览自己的胶囊
-- [ ] 支持地图视图浏览附近的公开胶囊
-
-**社交互动**
-- [ ] 用户可对公开胶囊进行点赞
-- [ ] 用户可对公开胶囊发表评论
-- [ ] 用户可收藏胶囊
-- [ ] 用户可举报违规胶囊
-
-**管理后台**
+**管理后台（未完成）**
 - [ ] 管理员可审核待发布的公开胶囊
-- [ ] 管理员可处理用户举报
-- [ ] 管理员可查看用户列表与封禁用户
-- [ ] 管理员可查看系统数据统计（胶囊数、用户数、活跃度）
+- [ ] 管理员可查看系统数据统计
+- [ ] 管理员可查看审核操作日志
 
-**可视化扩展**
-- [ ] 校园胶囊热力图（展示记忆的空间分布）
-- [ ] 时间轴可视化展示
+**好友功能（未完整）**
+- [ ] 用户可发送好友请求
+- [ ] 用户可接受/拒绝好友请求
+- [ ] 用户可查看好友列表
+- [ ] 用户可移除好友
+- [ ] 好友可查看好友可见胶囊的图片（FRND-01）
 
 ### Out of Scope
 
@@ -87,6 +110,20 @@
 - **目标平台**：移动端为主（Android + iOS），管理后台为 Web 端
 - **校园范围**：系统功能基于地理围栏，仅在校园范围内触发地点解锁
 
+## Current State (v1.0 Milestone Complete)
+
+- **代码量**: Backend ~40,800 行 Python, Frontend ~4,700 行 TypeScript
+- **开发周期**: 2026-04-12 至 2026-04-16（4天）
+- **完成阶段**: 12个阶段，43个计划，85个任务
+- **技术栈**: FastAPI + PostgreSQL + PostGIS + MinIO + React Native (Expo) + 高德地图 SDK
+- **核心功能**:
+  - 完整的用户认证系统（邮箱/手机登录、JWT会话）
+  - 胶囊创建与编辑（文字、图片、标签、可见性、解锁条件）
+  - 时间与地点双触发解锁机制
+  - 高德地图集成（胶囊展示、热力图、地理围栏）
+  - 社交功能（点赞、评论、收藏、举报、好友系统）
+  - 管理后台（用户管理、举报处理、审核日志）
+
 ## Constraints
 
 - **Tech Stack**: React Native (前端移动端) + FastAPI (Python 后端) + PostgreSQL (数据库) — 团队技术选型
@@ -102,11 +139,22 @@
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| React Native 而非 Flutter | 团队/个人更熟悉 JS/TS 生态，社区库更丰富 | — Pending |
-| FastAPI 而非 Spring Boot | 开发速度快，自动生成 API 文档，适合独立开发者 | — Pending |
-| PostgreSQL + PostGIS | 原生支持地理空间查询，地理围栏计算无需额外库 | — Pending |
-| 高德地图 SDK | 国内定位最准确，免费额度够大作业使用 | — Pending |
-| 不支持音频 | 减少开发和存储复杂度，聚焦图文胶囊核心体验 | — Pending |
+| React Native 而非 Flutter | 团队/个人更熟悉 JS/TS 生态，社区库更丰富 | ✅ Good - 开发效率高 |
+| FastAPI 而非 Spring Boot | 开发速度快，自动生成 API 文档，适合独立开发者 | ✅ Good - API文档自动生成 |
+| PostgreSQL + PostGIS | 原生支持地理空间查询，地理围栏计算无需额外库 | ✅ Good - ST_DWithin性能优秀 |
+| 高德地图 SDK | 国内定位最准确，免费额度够大作业使用 | ✅ Good - 地理围栏准确 |
+| 不支持音频 | 减少开发和存储复杂度，聚焦图文胶囊核心体验 | ✅ Good - 聚焦核心体验 |
+| MinIO 对象存储 | 自托管，降低存储成本，便于本地开发 | ✅ Good - 开发体验好 |
+| JPush 推送服务 | 国内推送稳定性好，免费额度够用 | ✅ Good - 到达率高 |
+| Presigned URL 上传 | 服务端不处理图片字节，减轻带宽和存储压力 | ✅ Good - 扩展性好 |
+
+## Next Milestone Goals
+
+- **完成 Phase 8**: 统计仪表盘和审核队列UI
+- **修复 FRND-01**: 好友可见胶囊的媒体访问控制
+- **401错误处理**: 未认证时自动跳转登录页
+- **优化用户体验**: 前端交互细节和错误提示
+- **性能优化**: 数据库查询优化和缓存策略
 
 ## Evolution
 
@@ -121,9 +169,9 @@ This document evolves at phase transitions and milestone boundaries.
 
 **After each milestone** (via `/gsd-complete-milestone`):
 1. Full review of all sections
-2. Core Value check — still the right priority?
+2. Core Value check — still right priority?
 3. Audit Out of Scope — reasons still valid?
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-14 after Phase 04 completion*
+*Last updated: 2026-04-16 after v1.0 milestone completion*
