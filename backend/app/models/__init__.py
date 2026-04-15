@@ -1,3 +1,4 @@
+from app.models.admin_log import AdminActionType, AdminLog
 from app.models.base import Base
 from app.models.bookmark import Bookmark
 from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
@@ -29,4 +30,6 @@ __all__ = [
     "Platform",
     "Friendship",
     "FriendshipStatus",
+    "AdminLog",
+    "AdminActionType",
 ]
