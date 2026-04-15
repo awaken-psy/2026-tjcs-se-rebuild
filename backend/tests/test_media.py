@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from app.database import engine
 from app.models.capsule import Capsule, CapsuleStatus, Visibility
 from app.models.media_ref import MediaRef
+from app.main import app
 
 
 class MockObjectStat:
@@ -582,34 +583,25 @@ async def test_get_media_url_friends_only_as_friend(
 @pytest.mark.asyncio
 async def test_get_media_url_friends_only_as_non_friend_returns_403(
     auth_client: AsyncClient,
-    db_session: AsyncSession,
     friends_only_capsule_with_media: tuple[int, int, int]
 ):
     """Test that non-friends cannot get presigned URL for friends-only capsule media."""
     capsule_id, media_id, friend_id = friends_only_capsule_with_media
 
-    # Create a third user who is NOT a friend
-    from app.models.user import User
-    from sqlalchemy.ext.asyncio import AsyncSession as AS
-    from app.core.security import create_access_token
-    from app.main import app
-
-    async with AS(engine) as db:
-        third_user = User(
-            email="third@example.com",
-            phone="13800138003",
-            hashed_password="hash",
-            display_name="Third User"
+    # Create a third user who is NOT a friend (using same pattern as second_auth_client)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as third_client:
+        await third_client.post(
+            "/api/v1/auth/register/email",
+            json={"email": "third@example.com", "password": "thirdPass123"},
         )
-        db.add(third_user)
-        await db.commit()
-        await db.refresh(third_user)
 
-        # Login as third user
-        token = create_access_token(third_user.id)
-        transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as third_client:
-            third_client.headers["Authorization"] = f"Bearer {token}"
+        with patch("app.api.v1.media.get_minio_service") as mock_minio_getter:
+            mock_minio = AsyncMock()
+            mock_minio.presigned_get_url = AsyncMock(
+                return_value="https://minio.example.com/presigned-get-url"
+            )
+            mock_minio_getter.return_value = mock_minio
 
             # Non-friend should get 403
             resp = await third_client.get(f"/api/v1/media/{media_id}/url")
@@ -660,36 +652,20 @@ async def test_list_media_friends_only_as_friend(
 @pytest.mark.asyncio
 async def test_list_media_friends_only_as_non_friend_returns_403(
     auth_client: AsyncClient,
-    db_session: AsyncSession,
     friends_only_capsule_with_media: tuple[int, int, int]
 ):
     """Test that non-friends cannot list media for friends-only capsules."""
     capsule_id, media_id, friend_id = friends_only_capsule_with_media
 
-    # Create a third user who is NOT a friend
-    from app.models.user import User
-    from sqlalchemy.ext.asyncio import AsyncSession as AS
-    from app.core.security import create_access_token
-    from app.main import app
-
-    async with AS(engine) as db:
-        third_user = User(
-            email="third@example.com",
-            phone="13800138003",
-            hashed_password="hash",
-            display_name="Third User"
+    # Create a third user who is NOT a friend (using same pattern as second_auth_client)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as third_client:
+        await third_client.post(
+            "/api/v1/auth/register/email",
+            json={"email": "third@example.com", "password": "thirdPass123"},
         )
-        db.add(third_user)
-        await db.commit()
-        await db.refresh(third_user)
 
-        # Login as third user
-        token = create_access_token(third_user.id)
-        transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as third_client:
-            third_client.headers["Authorization"] = f"Bearer {token}"
-
-            # Non-friend should get 403
-            resp = await third_client.get(f"/api/v1/media/capsules/{capsule_id}")
-            assert resp.status_code == 403
-            assert resp.json()["detail"]["code"] == "NOT_FRIEND"
+        # Non-friend should get 403
+        resp = await third_client.get(f"/api/v1/media/capsules/{capsule_id}")
+        assert resp.status_code == 403
+        assert resp.json()["detail"]["code"] == "NOT_FRIEND"

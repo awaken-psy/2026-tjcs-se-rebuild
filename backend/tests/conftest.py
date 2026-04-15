@@ -288,12 +288,13 @@ async def friends_only_capsule_with_media(
         # Create media record
         media = MediaRef(
             object_key=f"capsules/{capsule.id}/test.jpg",
-            filename="test.jpg",
             content_type="image/jpeg",
-            file_size=1024,
+            size=1024,
             capsule_id=capsule.id,
         )
         db.add(media)
+        await db.flush()  # Flush to get the ID before commit
+        media_id = media.id  # Capture the ID before commit
         await db.commit()
         await db.refresh(media)
 
@@ -307,7 +308,7 @@ async def friends_only_capsule_with_media(
         await db.commit()
         await db.refresh(friendship)
 
-        return capsule.id, media.id, friend_id
+        return capsule.id, media_id, friend_id
 
 
 @pytest.fixture
@@ -357,12 +358,13 @@ async def pending_friendship_capsule_with_media(
         # Create media record
         media = MediaRef(
             object_key=f"capsules/{capsule.id}/test.jpg",
-            filename="test.jpg",
             content_type="image/jpeg",
-            file_size=1024,
+            size=1024,
             capsule_id=capsule.id,
         )
         db.add(media)
+        await db.flush()  # Flush to get the ID before commit
+        media_id = media.id  # Capture the ID before commit
         await db.commit()
         await db.refresh(media)
 
@@ -376,4 +378,4 @@ async def pending_friendship_capsule_with_media(
         await db.commit()
         await db.refresh(friendship)
 
-        return capsule.id, media.id, friend_id
+        return capsule.id, media_id, friend_id
