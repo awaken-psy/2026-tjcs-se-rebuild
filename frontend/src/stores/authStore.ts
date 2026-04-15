@@ -18,9 +18,27 @@ export const useAuthStore = create<AuthState>((set) => ({
   initialize: async () => {
     try {
       const userStr = await SecureStore.getItemAsync('user');
+      const accessToken = await SecureStore.getItemAsync('access_token');
+
+      // If no access token, clear all auth data (invalid state)
+      if (!accessToken) {
+        await SecureStore.deleteItemAsync('user');
+        await SecureStore.deleteItemAsync('refresh_token');
+        set({ user: null, isLoading: false, isAuthenticated: false });
+        return;
+      }
+
+      // Both user and token exist - valid auth
       const user = userStr ? JSON.parse(userStr) : null;
       set({ user, isLoading: false, isAuthenticated: !!user });
-    } catch {
+    } catch (error) {
+      console.error('Auth initialize error:', error);
+      // Clear everything on error
+      try {
+        await SecureStore.deleteItemAsync('user');
+        await SecureStore.deleteItemAsync('access_token');
+        await SecureStore.deleteItemAsync('refresh_token');
+      } catch {}
       set({ user: null, isLoading: false, isAuthenticated: false });
     }
   },

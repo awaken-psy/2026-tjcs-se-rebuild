@@ -8,6 +8,7 @@ import BottomSheet from '@gorhom/bottom-sheet';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useMapStore } from '../../src/stores/mapStore';
+import { useAuthStore } from '../../src/stores/authStore';
 import { getMapCapsules, getHeatmap } from '../../src/api/map';
 import { FilterBar } from '../../src/components/FilterBar';
 import { CapsuleBottomSheet } from '../../src/components/CapsuleBottomSheet';
@@ -54,6 +55,9 @@ export default function MapScreen() {
     setViewport, setLoading, isLoading, clearSelection,
   } = useMapStore();
 
+  // Get auth state to prevent API calls when not authenticated
+  const { isAuthenticated } = useAuthStore();
+
   // Fetch capsules when filters change or map loads
   const fetchCapsules = useCallback(async () => {
     const maxSpan = 0.1;
@@ -90,12 +94,12 @@ export default function MapScreen() {
     }
   }, [heatmapVisible]);
 
-  // Fetch on map load or filter change
+  // Fetch on map load or filter change (only if authenticated)
   useEffect(() => {
-    if (isMapReady) {
+    if (isMapReady && isAuthenticated) {
       fetchCapsules();
     }
-  }, [fetchCapsules, isMapReady]);
+  }, [fetchCapsules, isMapReady, isAuthenticated]);
 
   const handlePinPress = (capsule: MapCapsule) => {
     selectCapsule(capsule);

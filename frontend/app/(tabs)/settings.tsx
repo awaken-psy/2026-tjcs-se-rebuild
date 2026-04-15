@@ -1,12 +1,10 @@
 import { View, StyleSheet, Alert } from 'react-native';
 import { Button, List, Text } from 'react-native-paper';
-import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/hooks/useAuth';
 import { logout as apiLogout } from '../../src/api/auth';
 
 export default function SettingsScreen() {
   const { user, logout } = useAuth();
-  const router = useRouter();
 
   const handleLogout = async () => {
     Alert.alert(
@@ -20,11 +18,11 @@ export default function SettingsScreen() {
           onPress: async () => {
             try {
               await apiLogout();
-            } catch {
-              // Ignore API errors, proceed with local logout
+            } catch (e) {
+              // Ignore API logout errors - local state cleanup is what matters
             }
+            // Clear local auth state - _layout.tsx will handle redirect to login
             await logout();
-            router.replace('/');
           },
         },
       ]
