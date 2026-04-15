@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: In Progress
-stopped_at: Completed 08-02-PLAN.md
-last_updated: "2026-04-15T09:57:10.000Z"
+stopped_at: Completed 08-03-PLAN.md
+last_updated: "2026-04-15T10:19:20.497Z"
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 40
-  completed_plans: 37
-  percent: 93
+  completed_plans: 38
+  percent: 95
 ---
 
 # State: 时光胶囊·校园
@@ -35,7 +35,7 @@ Phase: 8
 | Phase 5: Unlock & Push | ✓ Completed | 5/5 | 100% |
 | Phase 6: Map & Discovery | ✓ Completed | 5/5 | 100% |
 | Phase 7: Social & Friends | ✓ Completed | 7/7 | 100% |
-| Phase 8: Admin Dashboard | ○ In Progress | 2/6 | 33% |
+| Phase 8: Admin Dashboard | ○ In Progress | 3/6 | 50% |
 
 ## Project Reference
 
@@ -58,6 +58,13 @@ Phase 08 Admin Dashboard - IN PROGRESS. Plans executed:
   - AdminLog entries created for all actions
   - Push notifications sent to reporters
   - All tests passing (9/9)
+- 08-03: User Management Endpoints (ADMN-03) - COMPLETED
+  - GET /admin/users endpoint for searching users by ID, email, or phone
+  - POST /admin/users/{id}/ban endpoint for banning users (is_active=False)
+  - POST /admin/users/{id}/unban endpoint for unbanning users (is_active=True)
+  - AdminLog entries created for ban/unban actions
+  - Login endpoint blocks banned users with 403
+  - All tests passing (7/7, 1 skipped for SMS)
 
 ## Pending Todos
 
@@ -82,9 +89,10 @@ Phase 08 Admin Dashboard - IN PROGRESS. Plans executed:
 | 2026-04-15 | Phase 07 Plan 07 completed - Friends Tab UI |
 | 2026-04-15 | Phase 08 Plan 01 completed - Admin Log Model and Schemas |
 | 2026-04-15 | Phase 08 Plan 02 completed - Admin Report Processing Endpoints |
+| 2026-04-15 | Phase 08 Plan 03 completed - User Management Endpoints |
 
 ## Session Continuity
 
-Last session: 2026-04-15T09:57:10.000Z
-Stopped at: Completed 08-02-PLAN.md
-Next: Phase 08 Plan 03 - Admin Log Listing Endpoint
+Last session: 2026-04-15T10:13:00.000Z
+Stopped at: Completed 08-03-PLAN.md
+Next: Phase 08 Plan 04 - Admin Statistics and Logs Endpoints
