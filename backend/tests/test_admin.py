@@ -557,14 +557,20 @@ class TestAdminUserManagement:
         # Ban the user
         await admin_client.post(f"/api/v1/admin/users/{user_id}/ban")
 
-        # Try to login with banned account
-        login_resp = await second_auth_client.post(
-            "/api/v1/auth/login/email",
-            json={"email": "second@example.com", "password": "secondPass123"},
-        )
-        assert login_resp.status_code == 403
-        error_data = login_resp.json()
-        assert error_data["code"] == "ACCOUNT_DEACTIVATED"
+        # Create a fresh client without cookies to test fresh login
+        from httpx import ASGITransport
+        from app.main import app
+
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as fresh_client:
+            # Try to login with banned account
+            login_resp = await fresh_client.post(
+                "/api/v1/auth/login",
+                json={"email": "second@example.com", "password": "secondPass123"},
+            )
+            assert login_resp.status_code == 403
+            error_data = login_resp.json()
+            assert error_data["code"] == "ACCOUNT_DEACTIVATED"
 
     @pytest.mark.asyncio
     async def test_non_admin_cannot_ban(
@@ -585,22 +591,24 @@ class TestAdminStatsAndLogs:
 
     @pytest.mark.asyncio
     async def test_get_system_stats(
-        self, admin_client: AsyncClient, auth_client: AsyncClient
+        self, admin_client: AsyncClient, auth_client: AsyncClient, second_auth_client: AsyncClient
     ) -> None:
         """Test admin can get system statistics with all 4 metrics."""
-        # Create multiple users
-        await auth_client.post(
-            "/api/v1/auth/register/email",
-            json={"email": "user2@example.com", "password": "testPass123", "display_name": "User 2"},
-        )
-        await auth_client.post(
-            "/api/v1/auth/register/email",
-            json={"email": "user3@example.com", "password": "testPass123", "display_name": "User 3"},
-        )
+        # Create multiple users using separate clients
+        from httpx import ASGITransport
+        from app.main import app
 
-        # Create capsules (some deleted, some unlocked)
+        # Third user client
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as third_client:
+            await third_client.post(
+                "/api/v1/auth/register/email",
+                json={"email": "user3@example.com", "password": "testPass123", "display_name": "User 3"},
+            )
+
+        # Create capsules (some deleted, some unlocked) using second_auth_client
         for i in range(5):
-            create_resp = await auth_client.post(
+            create_resp = await second_auth_client.post(
                 "/api/v1/capsules",
                 json={
                     "title": f"Capsule {i}",
@@ -612,11 +620,11 @@ class TestAdminStatsAndLogs:
                 },
             )
             capsule_id = create_resp.json()["id"]
-            await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+            await second_auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
 
             # Delete capsule 2 and 3
             if i in [2, 3]:
-                await auth_client.delete(f"/api/v1/capsules/{capsule_id}")
+                await second_auth_client.delete(f"/api/v1/capsules/{capsule_id}")
 
         # Get system stats
         resp = await admin_client.get("/api/v1/admin/stats")
@@ -629,21 +637,21 @@ class TestAdminStatsAndLogs:
         assert "daily_active_users" in data
         assert "daily_unlock_events" in data
 
-        # Verify counts are correct
-        assert data["total_users"] >= 4  # admin + 3 new users
+        # Verify counts are correct (admin, second user, third user = 3 users)
+        assert data["total_users"] >= 3
         assert data["total_capsules"] == 3  # 5 created - 2 deleted
         assert isinstance(data["daily_active_users"], int)
         assert isinstance(data["daily_unlock_events"], int)
 
     @pytest.mark.asyncio
     async def test_stats_exclude_deleted_capsules(
-        self, admin_client: AsyncClient, auth_client: AsyncClient
+        self, admin_client: AsyncClient, second_auth_client: AsyncClient
     ) -> None:
         """Test that total_capsules excludes deleted capsules."""
         # Create 10 capsules
         capsule_ids = []
         for i in range(10):
-            create_resp = await auth_client.post(
+            create_resp = await second_auth_client.post(
                 "/api/v1/capsules",
                 json={
                     "title": f"Capsule {i}",
@@ -656,11 +664,11 @@ class TestAdminStatsAndLogs:
             )
             capsule_id = create_resp.json()["id"]
             capsule_ids.append(capsule_id)
-            await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+            await second_auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
 
         # Delete 4 of them
         for capsule_id in capsule_ids[:4]:
-            await auth_client.delete(f"/api/v1/capsules/{capsule_id}")
+            await second_auth_client.delete(f"/api/v1/capsules/{capsule_id}")
 
         # Get stats
         resp = await admin_client.get("/api/v1/admin/stats")
@@ -672,7 +680,7 @@ class TestAdminStatsAndLogs:
 
     @pytest.mark.asyncio
     async def test_dau_calculation(
-        self, admin_client: AsyncClient, auth_client: AsyncClient
+        self, admin_client: AsyncClient, second_auth_client: AsyncClient
     ) -> None:
         """Test that daily_active_users counts only users with today's updated_at."""
         from app.database import engine
@@ -688,8 +696,8 @@ class TestAdminStatsAndLogs:
                 admin_user.updated_at = datetime.combine(yesterday, datetime.min.time()).replace(tzinfo=timezone.utc)
                 await db.commit()
 
-            # Get the auth user and update to today
-            me_resp = await auth_client.get("/api/v1/users/me")
+            # Get the second user and update to today
+            me_resp = await second_auth_client.get("/api/v1/users/me")
             user_id = me_resp.json()["id"]
             user_result = await db.execute(select(User).where(User.id == user_id))
             user = user_result.scalar_one_or_none()
@@ -703,11 +711,11 @@ class TestAdminStatsAndLogs:
         data = resp.json()
 
         # Should count only users with today's updated_at
-        assert data["daily_active_users"] >= 1  # At least the auth user
+        assert data["daily_active_users"] >= 1  # At least the second user
 
     @pytest.mark.asyncio
     async def test_daily_unlock_events(
-        self, admin_client: AsyncClient, auth_client: AsyncClient
+        self, admin_client: AsyncClient, second_auth_client: AsyncClient
     ) -> None:
         """Test that daily_unlock_events counts only capsules unlocked today."""
         from app.database import engine
@@ -717,7 +725,7 @@ class TestAdminStatsAndLogs:
         yesterday = today - timedelta(days=1)
 
         async with AsyncSession(engine) as db:
-            me_resp = await auth_client.get("/api/v1/users/me")
+            me_resp = await second_auth_client.get("/api/v1/users/me")
             user_id = me_resp.json()["id"]
 
             # Create 3 capsules unlocked yesterday
@@ -760,11 +768,11 @@ class TestAdminStatsAndLogs:
 
     @pytest.mark.asyncio
     async def test_list_admin_logs(
-        self, admin_client: AsyncClient, auth_client: AsyncClient
+        self, admin_client: AsyncClient, second_auth_client: AsyncClient
     ) -> None:
         """Test admin can list action logs with admin name, action type, timestamp."""
         # Create a capsule and report it to generate some admin logs
-        create_resp = await auth_client.post(
+        create_resp = await second_auth_client.post(
             "/api/v1/capsules",
             json={
                 "title": "Reported Capsule",
@@ -776,9 +784,9 @@ class TestAdminStatsAndLogs:
             },
         )
         capsule_id = create_resp.json()["id"]
-        await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+        await second_auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
 
-        report_resp = await auth_client.post(
+        report_resp = await second_auth_client.post(
             "/api/v1/reports",
             json={"capsule_id": capsule_id, "reason": "SPAM"},
         )
@@ -823,14 +831,14 @@ class TestAdminStatsAndLogs:
 
     @pytest.mark.asyncio
     async def test_admin_logs_pagination(
-        self, admin_client: AsyncClient, auth_client: AsyncClient
+        self, admin_client: AsyncClient, second_auth_client: AsyncClient
     ) -> None:
         """Test admin logs pagination works correctly."""
         from app.database import engine
 
         # Create 25 admin log entries by creating and processing multiple reports
         for i in range(25):
-            create_resp = await auth_client.post(
+            create_resp = await second_auth_client.post(
                 "/api/v1/capsules",
                 json={
                     "title": f"Reported Capsule {i}",
@@ -842,9 +850,9 @@ class TestAdminStatsAndLogs:
                 },
             )
             capsule_id = create_resp.json()["id"]
-            await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+            await second_auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
 
-            report_resp = await auth_client.post(
+            report_resp = await second_auth_client.post(
                 "/api/v1/reports",
                 json={"capsule_id": capsule_id, "reason": "SPAM"},
             )
