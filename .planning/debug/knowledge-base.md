@@ -28,3 +28,11 @@ Resolved debug sessions. Used by `gsd-debugger` to surface known-pattern hypothe
 - **Fix:** 1) Use router.push instead of router.replace for better Android compatibility, 2) Add isAuthenticated check before fetchCapsules in MapScreen, 3) Hide header in (auth) group to prevent back button showing on login page
 - **Files changed:** frontend/app/_layout.tsx, frontend/app/(tabs)/index.tsx, frontend/app/(auth)/_layout.tsx
 ---
+
+## map-pins-not-showing — Map viewport location mismatch with test data
+- **Date:** 2026-04-15
+- **Error patterns:** map, pins, not showing, viewport, bbox, coordinates, empty capsules, location, Beijing, Shanghai
+- **Root cause:** Map viewport default was changed from Beijing to Shanghai in an uncommitted change, but test capsule fixtures still used Beijing coordinates, causing bbox queries to return empty results since no capsules existed within the Shanghai viewport area
+- **Fix:** Updated all test fixtures across 10 test files to use Shanghai coordinates (Tongji University Jiading Campus: 31.2844, 121.2147) matching the viewport default
+- **Files changed:** backend/tests/conftest.py, backend/tests/test_map.py, backend/tests/test_capsules.py, backend/tests/test_bookmarks.py, backend/tests/test_comments.py, backend/tests/test_likes.py, backend/tests/test_reports.py, backend/tests/test_media.py, backend/tests/test_media_e2e.py, backend/tests/test_rate_limit.py
+---
