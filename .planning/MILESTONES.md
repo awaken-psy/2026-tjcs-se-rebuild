@@ -1,5 +1,24 @@
 # Milestones
 
+## v1.5 Testing & Verification (In Progress: 2026-04-16)
+
+**Goal:** 对v1.0已完成的所有功能进行全面的可行性测试，确保每个功能正常工作
+
+**Test Coverage:**
+- 后端API: 8个阶段，47个API端点
+- 前端UI: 8个主要页面
+- 总计55个测试用例
+
+**Key Deliverables:**
+- [x] 测试文档 (TESTING-v1.5.md)
+- [ ] 执行所有55个测试用例
+- [ ] 修复发现的bug
+- [ ] 确保核心功能100%可用
+
+**Focus:** 不引入新功能，仅验证现有功能正常工作
+
+---
+
 ## v1.0 MVP (Shipped: 2026-04-15)
 
 **Phases completed:** 12 phases, 43 plans, 85 tasks

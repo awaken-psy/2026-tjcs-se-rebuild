@@ -15,15 +15,16 @@ progress:
 
 # State: 时光胶囊·校园
 
-**Last updated:** 2026-04-15T17:57:10+08:00
+**Last updated:** 2026-04-16T00:00:00+08:00
 
 ## Current Position
 
-Phase: 10 (Complete Phase 8 Verification) — EXECUTING
-Plan: 1 of 1
+Phase: v1.5 Testing — DEFINING REQUIREMENTS
+Plan: —
 | Milestone | Phase | Status |
 |-----------|-------|--------|
-| v1.0 | Phase 7: Social & Friends | Completed (7/7 plans) |
+| v1.0 | All Phases | Completed (v1.0 Milestone) |
+| v1.5 | Testing & Verification | In Progress |
 
 ## Phase Overview
 
@@ -46,26 +47,25 @@ See: `.planning/PROJECT.md` (updated 2026-04-12)
 
 ## Active Context
 
-Phase 08 Admin Dashboard - IN PROGRESS. Plans executed:
+v1.5 Milestone - Testing & Verification
 
-- 08-01: Admin Log Model and Schemas (ADMN-05) - COMPLETED
-  - AdminLog model with AdminActionType enum created
-  - Database migration for admin_logs table created
-  - Admin schemas for API request/response validation created
-- 08-02: Admin Report Processing Endpoints (ADMN-01, ADMN-02) - COMPLETED
-  - GET /admin/reports/pending endpoint for listing pending reports
-  - POST /admin/reports/{id}/process endpoint for processing reports
-  - Support for dismiss and confirm actions with delete/warn/ban options
-  - AdminLog entries created for all actions
-  - Push notifications sent to reporters
-  - All tests passing (9/9)
-- 08-03: User Management Endpoints (ADMN-03) - COMPLETED
-  - GET /admin/users endpoint for searching users by ID, email, or phone
-  - POST /admin/users/{id}/ban endpoint for banning users (is_active=False)
-  - POST /admin/users/{id}/unban endpoint for unbanning users (is_active=True)
-  - AdminLog entries created for ban/unban actions
-  - Login endpoint blocks banned users with 403
-  - All tests passing (7/7, 1 skipped for SMS)
+**Goal:** 对v1.0已完成的所有功能进行全面的可行性测试，确保每个功能正常工作
+
+**Test Document:** `.planning/TESTING-v1.5.md`
+- 55个测试用例
+- 涵盖8个后端Phase + 前端UI
+- 重点：功能正常流程测试
+
+**Test Categories:**
+- Phase 01: Foundation (4 test cases)
+- Phase 02: Auth & Identity (5 test cases)
+- Phase 03: Capsule Core (7 test cases)
+- Phase 04: Media Upload (5 test cases)
+- Phase 05: Unlock & Push (4 test cases)
+- Phase 06: Map & Discovery (5 test cases)
+- Phase 07: Social & Friends (9 test cases)
+- Phase 08: Admin Dashboard (8 test cases)
+- Frontend UI (8 test cases)
 
 ## Pending Todos
 
@@ -92,9 +92,10 @@ Phase 08 Admin Dashboard - IN PROGRESS. Plans executed:
 | 2026-04-15 | Phase 08 Plan 02 completed - Admin Report Processing Endpoints |
 | 2026-04-15 | Phase 08 Plan 03 completed - User Management Endpoints |
 | 2026-04-15 | Phase 08 Plan 04 completed - Admin Statistics and Logs Endpoints |
+| 2026-04-16 | v1.5 Milestone started - Testing documentation created (55 test cases) |
 
 ## Session Continuity
 
-Last session: 2026-04-15T10:40:54.648Z
-Stopped at: Completed 08-05-PLAN.md
-Next: Phase 08 Plan 05 - Admin Dashboard UI
+Last session: 2026-04-16T00:00:00+08:00
+Stopped at: v1.5 Testing Milestone Started
+Next: Execute test cases from TESTING-v1.5.md
