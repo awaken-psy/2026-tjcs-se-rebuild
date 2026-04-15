@@ -75,10 +75,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Admin Dashboard
 
-- [ ] **ADMN-01**: Admin can view and approve/reject pending public capsules
-- [ ] **ADMN-02**: Admin can view and process user reports (dismiss or take action)
+- [x] **ADMN-01**: Admin can view and approve/reject pending public capsules
+- [x] **ADMN-02**: Admin can view and process user reports (dismiss or take action)
 - [x] **ADMN-03**: Admin can view user list and ban/unban users
-- [ ] **ADMN-04**: Admin can view system statistics dashboard (total users, capsules, daily active users, unlock events)
+- [x] **ADMN-04**: Admin can view system statistics dashboard (total users, capsules, daily active users, unlock events)
 - [x] **ADMN-05**: Admin can view moderation action log
 
 ### Push Notifications
@@ -168,10 +168,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FRND-01 | Phase 7 | Pending |
 | FRND-02 | Phase 7 | Pending |
 | FRND-03 | Phase 7 | Pending |
-| ADMN-01 | Phase 8 | Pending |
-| ADMN-02 | Phase 8 | Pending |
+| ADMN-01 | Phase 8 | Complete |
+| ADMN-02 | Phase 8 | Complete |
 | ADMN-03 | Phase 8 | Complete |
-| ADMN-04 | Phase 8 | Pending |
+| ADMN-04 | Phase 8 | Complete |
 | ADMN-05 | Phase 8 | Complete |
 
 **Coverage:**
