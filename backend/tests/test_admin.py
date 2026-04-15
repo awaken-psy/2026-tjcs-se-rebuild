@@ -752,6 +752,8 @@ class TestAdminStatsAndLogs:
                     status=CapsuleStatus.unlocked,
                     unlock_type="time",
                     unlock_at=datetime.combine(yesterday, datetime.min.time()).replace(tzinfo=timezone.utc),
+                    created_at=datetime.combine(yesterday, datetime.min.time()).replace(tzinfo=timezone.utc),
+                    updated_at=datetime.combine(yesterday, datetime.min.time()).replace(tzinfo=timezone.utc),
                     creator_id=user_id,
                 )
                 db.add(capsule)
@@ -766,6 +768,8 @@ class TestAdminStatsAndLogs:
                     status=CapsuleStatus.unlocked,
                     unlock_type="time",
                     unlock_at=datetime.now(timezone.utc),
+                    created_at=datetime.now(timezone.utc),
+                    updated_at=datetime.now(timezone.utc),
                     creator_id=user_id,
                 )
                 db.add(capsule)
