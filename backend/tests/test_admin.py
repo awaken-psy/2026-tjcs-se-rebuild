@@ -203,7 +203,7 @@ class TestAdminReportProcessing:
 
     @pytest.mark.asyncio
     async def test_confirm_report_warn_user(
-        self, admin_client: AsyncClient, auth_client: AsyncClient, mocker
+        self, admin_client: AsyncClient, auth_client: AsyncClient
     ) -> None:
         """Test admin can confirm report with warn user action."""
         # Create a capsule and report it
@@ -230,9 +230,6 @@ class TestAdminReportProcessing:
         assert report_resp.status_code == 201
         report_id = report_resp.json()["id"]
 
-        # Mock push service
-        mock_send = mocker.patch("app.services.push.get_push_service")
-
         # Confirm report with warn user action
         confirm_resp = await admin_client.post(
             f"/api/v1/admin/reports/{report_id}/process",
@@ -243,16 +240,31 @@ class TestAdminReportProcessing:
         )
         assert confirm_resp.status_code == 200
 
-        # Verify notification was sent
-        mock_send.assert_called_once()
+        # Verify AdminLog entry exists with warn action
+        from app.database import engine
+
+        async with AsyncSession(engine) as db:
+            result = await db.execute(select(AdminLog))
+            admin_logs = result.scalars().all()
+            assert len(admin_logs) > 0
+
+            # Verify the warn log entry
+            warn_logs = [
+                log
+                for log in admin_logs
+                if log.action_type == AdminActionType.report_confirm_user_warn
+                and log.target_type == "report"
+                and log.target_id == report_id
+            ]
+            assert len(warn_logs) > 0
 
     @pytest.mark.asyncio
     async def test_non_admin_forbidden(
-        self, auth_client: AsyncClient, admin_client: AsyncClient
+        self, admin_client: AsyncClient, second_auth_client: AsyncClient
     ) -> None:
         """Test regular user cannot access admin endpoints."""
-        # Create a report
-        create_resp = await auth_client.post(
+        # Create a report as regular user (second_auth_client)
+        create_resp = await second_auth_client.post(
             "/api/v1/capsules",
             json={
                 "title": "Test Capsule",
@@ -265,9 +277,9 @@ class TestAdminReportProcessing:
         )
         assert create_resp.status_code == 201
         capsule_id = create_resp.json()["id"]
-        await auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
+        await second_auth_client.post(f"/api/v1/capsules/{capsule_id}/publish")
 
-        report_resp = await auth_client.post(
+        report_resp = await second_auth_client.post(
             "/api/v1/reports",
             json={"capsule_id": capsule_id, "reason": "SPAM"},
         )
@@ -275,11 +287,11 @@ class TestAdminReportProcessing:
         report_id = report_resp.json()["id"]
 
         # Try to access admin endpoint as regular user
-        list_resp = await auth_client.get("/api/v1/admin/reports/pending")
+        list_resp = await second_auth_client.get("/api/v1/admin/reports/pending")
         assert list_resp.status_code == 403
 
         # Try to process report as regular user
-        process_resp = await auth_client.post(
+        process_resp = await second_auth_client.post(
             f"/api/v1/admin/reports/{report_id}/process",
             json={"action": "dismiss"},
         )

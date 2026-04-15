@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.avatars import router as avatars_router
 from app.api.v1.bookmarks import router as bookmarks_router
@@ -27,4 +28,5 @@ api_router.include_router(checkin_router, tags=["checkin"])
 api_router.include_router(comments_router, tags=["comments"])
 api_router.include_router(map_router, tags=["map"])
 api_router.include_router(reports_router, tags=["reports"])
+api_router.include_router(admin_router, tags=["admin"])
 api_router.include_router(friendships_router, tags=["friendships"])
