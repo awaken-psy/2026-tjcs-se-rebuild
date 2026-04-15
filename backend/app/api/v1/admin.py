@@ -54,6 +54,66 @@ async def get_admin_stats(
 
 
 @router.get(
+    "/logs",
+    response_model=AdminLogListResponse,
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": "Admin role required"},
+    },
+)
+async def list_admin_logs(
+    page: int = Query(1, ge=1, le=100, description="Page number"),
+    page_size: int = Query(20, ge=1, le=100, description="Items per page"),
+    current_user: User = Depends(require_role(UserRole.admin)),
+    db: AsyncSession = Depends(get_db),
+) -> AdminLogListResponse:
+    """
+    List admin action logs per D-20.
+
+    Returns paginated list of admin actions with:
+    - admin name
+    - action type
+    - target type and ID
+    - timestamp
+    """
+    offset = (page - 1) * page_size
+
+    # Count total
+    count_result = await db.execute(select(func.count(AdminLog.id)))
+    total = count_result.scalar() or 0
+
+    # Fetch page with admin info
+    result = await db.execute(
+        select(AdminLog)
+        .options(selectinload(AdminLog.admin))
+        .order_by(AdminLog.created_at.desc())
+        .offset(offset)
+        .limit(page_size)
+    )
+    logs = result.scalars().all()
+
+    items = [
+        AdminLogResponse(
+            id=log.id,
+            admin_id=log.admin_id,
+            admin_name=log.admin.display_name if log.admin else None,
+            action_type=log.action_type.value,
+            target_type=log.target_type,
+            target_id=log.target_id,
+            created_at=log.created_at,
+        )
+        for log in logs
+    ]
+
+    return AdminLogListResponse(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get(
     "/reports/pending",
     response_model=ReportListResponse,
     responses={
