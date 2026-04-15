@@ -122,16 +122,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | Phase 2 | Pending |
-| AUTH-02 | Phase 2 | Pending |
-| AUTH-03 | Phase 2 | Pending |
-| AUTH-04 | Phase 2 | Pending |
-| AUTH-05 | Phase 2 | Pending |
-| AUTH-06 | Phase 2 | Pending |
-| AUTH-07 | Phase 2 | Pending |
-| PROF-01 | Phase 2 | Pending |
-| PROF-02 | Phase 2 | Pending |
-| PROF-03 | Phase 2 | Pending |
+| AUTH-01 | Phase 11 | Pending |
+| AUTH-02 | Phase 11 | Pending |
+| AUTH-03 | Phase 11 | Pending |
+| AUTH-04 | Phase 11 | Pending |
+| AUTH-05 | Phase 11 | Pending |
+| AUTH-06 | Phase 11 | Pending |
+| AUTH-07 | Phase 11 | Pending |
+| PROF-01 | Phase 11 | Pending |
+| PROF-02 | Phase 11 | Pending |
+| PROF-03 | Phase 11 | Pending |
 | CAPS-01 | Phase 3 | Pending |
 | CAPS-02 | Phase 3, Phase 4 | Pending |
 | CAPS-03 | Phase 3 | Pending |
@@ -139,19 +139,19 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CAPS-05 | Phase 3 | Pending |
 | CAPS-06 | Phase 3 | Pending |
 | CAPS-07 | Phase 3 | Pending |
-| MNG-01 | Phase 3 | Pending |
-| MNG-02 | Phase 3 | Pending |
-| MNG-03 | Phase 3 | Pending |
-| MNG-04 | Phase 3 | Pending |
-| UNLK-01 | Phase 5 | Pending |
-| UNLK-02 | Phase 5, Phase 6 | Pending |
-| UNLK-03 | Phase 5 | Pending |
-| UNLK-04 | Phase 5 | Pending |
-| UNLK-05 | Phase 5, Phase 6 | Pending |
-| PUSH-01 | Phase 5 | Pending |
-| PUSH-02 | Phase 5 | Pending |
-| PUSH-03 | Phase 5 | Pending |
-| PUSH-04 | Phase 5 | Pending |
+| MNG-01 | Phase 11 | Pending |
+| MNG-02 | Phase 11 | Pending |
+| MNG-03 | Phase 11 | Pending |
+| MNG-04 | Phase 11 | Pending |
+| UNLK-01 | Phase 11 | Pending |
+| UNLK-02 | Phase 11 | Pending |
+| UNLK-03 | Phase 11 | Pending |
+| UNLK-04 | Phase 11 | Pending |
+| UNLK-05 | Phase 11 | Pending |
+| PUSH-01 | Phase 11 | Pending |
+| PUSH-02 | Phase 11 | Pending |
+| PUSH-03 | Phase 11 | Pending |
+| PUSH-04 | Phase 11 | Pending |
 | MAP-01 | Phase 6 | Complete |
 | MAP-02 | Phase 6 | Complete |
 | MAP-03 | Phase 6 | Complete |
@@ -161,18 +161,18 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SOCL-02 | Phase 7 | Complete |
 | SOCL-03 | Phase 7 | Complete |
 | SOCL-04 | Phase 7 | Complete |
-| SOCL-05 | Phase 7 | Pending |
-| SOCL-06 | Phase 7 | Pending |
-| SOCL-07 | Phase 7 | Pending |
-| SOCL-08 | Phase 7 | Pending |
-| FRND-01 | Phase 7 | Pending |
-| FRND-02 | Phase 7 | Pending |
-| FRND-03 | Phase 7 | Pending |
-| ADMN-01 | Phase 8 | Complete |
-| ADMN-02 | Phase 8 | Complete |
-| ADMN-03 | Phase 8 | Complete |
-| ADMN-04 | Phase 8 | Complete |
-| ADMN-05 | Phase 8 | Complete |
+| SOCL-05 | Phase 11 | Pending |
+| SOCL-06 | Phase 11 | Pending |
+| SOCL-07 | Phase 11 | Pending |
+| SOCL-08 | Phase 11 | Pending |
+| FRND-01 | Phase 9 | Pending |
+| FRND-02 | Phase 7 | Complete |
+| FRND-03 | Phase 7 | Complete |
+| ADMN-01 | Phase 10 | Pending |
+| ADMN-02 | Phase 10 | Pending |
+| ADMN-03 | Phase 10 | Pending |
+| ADMN-04 | Phase 10 | Pending |
+| ADMN-05 | Phase 10 | Pending |
 
 **Coverage:**
 - v1 requirements: 40 total

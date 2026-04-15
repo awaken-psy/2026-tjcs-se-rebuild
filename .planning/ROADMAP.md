@@ -19,7 +19,10 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Unlock & Push** - Time-trigger and location-trigger unlocks with push notifications
 - [x] **Phase 6: Map & Discovery** - Gaode Maps integration, capsule pins, timeline, heatmap, filters
 - [x] **Phase 7: Social & Friends** - Likes, comments, bookmarks, reports, friend system, friends-only visibility
-- [ ] **Phase 8: Admin Dashboard** - Moderation queue, user management, statistics, action log
+- [x] **Phase 8: Admin Dashboard** - Moderation queue, user management, statistics, action log
+- [ ] **Phase 9: Fix FRND-01 Media Access** - **Gap Closure** - Fix friends-only capsule media access
+- [ ] **Phase 10: Complete Phase 8 Verification** - **Gap Closure** - Verify admin dashboard requirements
+- [ ] **Phase 11: Update REQUIREMENTS.md** - **Gap Closure** - Update checkboxes for satisfied requirements
 
 ## Phase Details
 
@@ -167,8 +170,49 @@ Plans:
   3. Admin can view user list and ban or unban users
   4. Admin can view a system statistics dashboard (total users, capsules, daily active users, unlock events)
   5. Admin can view a moderation action log recording all administrative actions
-**Plans**: TBD
+**Plans**: 6 plans
 **UI hint**: yes
+
+Plans:
+- [x] 08-01-PLAN.md — Admin dashboard infrastructure (layout, navigation, auth check)
+- [x] 08-02-PLAN.md — Moderation queue page (pending capsules, approve/reject)
+- [x] 08-03-PLAN.md — Reports moderation page (view reports, process with dialog)
+- [x] 08-04-PLAN.md — Users management page (list, search, ban/unban)
+- [x] 08-05-PLAN.md — Action logs page (pagination, filter by action type)
+- [x] 08-06-PLAN.md — Statistics dashboard (charts, metrics, real-time data)
+
+### Phase 9: Fix FRND-01 Media Access
+**Goal**: Friends can view images on friends-only capsules
+**Depends on**: Phase 7
+**Requirements**: FRND-01
+**Gap Closure**: Closes gap from audit - friends cannot view images on friends-only capsules (media.py:268 TODO)
+**Success Criteria** (what must be TRUE):
+  1. Friends can view attached images on friends-only capsules
+  2. Non-friends receive 403 for friends-only capsule media
+  3. Media access respects friendship status (pending requests don't grant access)
+**Plans**: TBD
+
+### Phase 10: Complete Phase 8 Verification
+**Goal**: Verify all admin dashboard requirements are satisfied
+**Depends on**: Phase 8, Phase 9
+**Requirements**: ADMN-01, ADMN-02, ADMN-03, ADMN-04, ADMN-05
+**Gap Closure**: Closes gaps from audit - Phase 8 incomplete (no VERIFICATION.md, all tests pending)
+**Success Criteria** (what must be TRUE):
+  1. VERIFICATION.md exists for Phase 8 with all ADMN requirements verified
+  2. All 11 tests in 08-VALIDATION.md pass or are marked as passing
+  3. Cross-phase integration Phase 7 → Phase 8 is verified (Friends → Admin)
+**Plans**: TBD
+
+### Phase 11: Update REQUIREMENTS.md
+**Goal**: Update checkboxes for all satisfied requirements
+**Depends on**: Phase 10
+**Requirements**: AUTH-01~07, PROF-01~03, SOCL-05~08, FRND-02~03, MNG-01~04, PUSH-01~04
+**Gap Closure**: Closes gaps from audit - 13 requirements satisfied but checkboxes not updated
+**Success Criteria** (what must be TRUE):
+  1. All satisfied requirements are checked off in REQUIREMENTS.md
+  2. Traceability table status is updated to "Complete" for all satisfied requirements
+  3. Coverage count at top of REQUIREMENTS.md reflects actual completion
+**Plans**: TBD
 
 ## Progress
 
@@ -184,7 +228,10 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8
 | 5. Unlock & Push | 5/5 | Completed | 2026-04-13 |
 | 6. Map & Discovery | 5/5 | Completed | 2026-04-14 |
 | 7. Social & Friends | 7/7 | Completed | 2026-04-15 |
-| 8. Admin Dashboard | 5/6 | In Progress|  |
+| 8. Admin Dashboard | 6/6 | Completed | 2026-04-16 |
+| 9. Fix FRND-01 Media Access | 0/0 | Pending |  |
+| 10. Complete Phase 8 Verification | 0/0 | Pending |  |
+| 11. Update REQUIREMENTS.md | 0/0 | Pending |  |
 
 ## Backlog
 
