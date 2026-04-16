@@ -25,6 +25,11 @@ export interface CapsuleSummary {
   visibility: string;
   created_at: string;
   distance_meters: number | null;
+  // Interaction data
+  likes_count: number;
+  comments_count: number;
+  is_liked: boolean;
+  is_bookmarked: boolean;
 }
 
 export interface HeatmapResponse {
@@ -37,8 +42,15 @@ export interface HeatmapResponse {
  * Fetch capsules within bounding box for map display.
  */
 export async function getMapCapsules(params: MapCapsulesParams): Promise<MapCapsulesResponse> {
-  const response = await api.get<MapCapsulesResponse>('/map/capsules', { params });
-  return response.data;
+  console.log('[API] getMapCapsules request:', params);
+  try {
+    const response = await api.get<MapCapsulesResponse>('/map/capsules', { params });
+    console.log('[API] getMapCapsules response:', response.status, response.data);
+    return response.data;
+  } catch (error: any) {
+    console.error('[API] getMapCapsules error:', error?.response?.status, error?.response?.data || error?.message);
+    throw error;
+  }
 }
 
 /**

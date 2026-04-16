@@ -9,6 +9,7 @@ import { PaperProvider } from 'react-native-paper';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { useAuth } from '../src/hooks/useAuth';
+import { initializeGlobalErrorHandler } from '@/src/utils/logger';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -54,6 +55,9 @@ function RootLayoutNav() {
   const isMountedRef = useRef(false);
 
   useEffect(() => {
+    // 初始化全局错误处理器
+    initializeGlobalErrorHandler();
+    // 初始化认证
     initialize();
   }, []);
 
@@ -69,8 +73,8 @@ function RootLayoutNav() {
 
   // Handle auth-based navigation redirects
   useEffect(() => {
-    // Skip if still loading OR not yet mounted
-    if (isLoading || !isMountedRef.current) {
+    // Only navigate after loading is complete
+    if (isLoading) {
       return;
     }
 
@@ -85,11 +89,15 @@ function RootLayoutNav() {
     }
 
     // Only navigate if we have a target and it's different from last navigation
+    // Also wait for component to be mounted to avoid navigation during initial render
     if (targetNav && targetNav !== lastNavRef.current) {
-      lastNavRef.current = targetNav;
-      // Use router.push instead of router.replace for better Android compatibility
-      // Direct call without setTimeout to avoid timing issues
-      router.push(targetNav as any);
+      // Small delay to ensure router is ready
+      setTimeout(() => {
+        if (isMountedRef.current && targetNav !== lastNavRef.current) {
+          lastNavRef.current = targetNav;
+          router.replace(targetNav as any);
+        }
+      }, 50);
     }
   }, [isAuthenticated, isLoading, segments]);
 

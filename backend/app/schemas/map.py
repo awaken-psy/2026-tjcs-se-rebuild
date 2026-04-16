@@ -89,5 +89,10 @@ class MapCapsuleSummary(BaseModel):
     visibility: str
     created_at: datetime
     distance_meters: float | None = None
+    # Interaction data
+    likes_count: int = 0
+    comments_count: int = 0
+    is_liked: bool = False
+    is_bookmarked: bool = False
 
     model_config = {"from_attributes": True}

@@ -10,11 +10,11 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from geoalchemy2 import Geography
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps.auth import get_current_user
-from app.database import get_db
+from app.database import get_db, AsyncSessionLocal
 from app.models.bookmark import Bookmark
 from app.models.capsule import Capsule, CapsuleStatus, UnlockType
 from app.models.user import User
@@ -118,7 +118,13 @@ async def checkin(
         # D-23: Filter by unlock conditions
         if capsule.unlock_type == UnlockType.time:
             # Time trigger: unlock_at must have passed
-            if capsule.unlock_at is None or capsule.unlock_at > now:
+            # Handle both naive and aware datetimes for comparison
+            capsule_unlock_at = capsule.unlock_at
+            if capsule_unlock_at is not None:
+                # If naive, assume UTC
+                if capsule_unlock_at.tzinfo is None:
+                    capsule_unlock_at = capsule_unlock_at.replace(tzinfo=timezone.utc)
+            if capsule_unlock_at is None or capsule_unlock_at > now:
                 continue
         elif capsule.unlock_type == UnlockType.location:
             # Location trigger: must be within geofence_radius
@@ -184,7 +190,13 @@ async def batch_unlock(
 
         # D-11, D-12: Verify unlock conditions
         if capsule.unlock_type == UnlockType.time:
-            if capsule.unlock_at is None or capsule.unlock_at > now:
+            # Handle both naive and aware datetimes for comparison
+            capsule_unlock_at = capsule.unlock_at
+            if capsule_unlock_at is not None:
+                # If naive, assume UTC
+                if capsule_unlock_at.tzinfo is None:
+                    capsule_unlock_at = capsule_unlock_at.replace(tzinfo=timezone.utc)
+            if capsule_unlock_at is None or capsule_unlock_at > now:
                 failed_list.append(
                     FailedUnlock(
                         capsule_id=capsule_id,
@@ -194,15 +206,20 @@ async def batch_unlock(
                 continue
 
         elif capsule.unlock_type == UnlockType.location:
-            # Verify user is within geofence_radius using ST_DWithin
-            dist_stmt = select(
-                func.ST_Distance(
-                    capsule.location.cast(Geography),
-                    user_point,
+            # Verify user is within geofence_radius using ST_Distance
+            # Use a separate session to avoid greenlet issues with loaded objects
+            async with AsyncSessionLocal() as extract_db:
+                dist_stmt = text("""
+                    SELECT ST_Distance(
+                        (SELECT location FROM capsules WHERE id = :capsule_id)::geography,
+                        ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
+                    )
+                """)
+                dist_result = await extract_db.execute(
+                    dist_stmt,
+                    {"capsule_id": capsule_id, "lat": request.latitude, "lng": request.longitude}
                 )
-            )
-            dist_result = await db.execute(dist_stmt)
-            distance = dist_result.scalar()
+                distance = dist_result.scalar()
 
             if distance is None or distance > capsule.geofence_radius:
                 failed_list.append(
@@ -215,18 +232,37 @@ async def batch_unlock(
 
         # UnlockType.none: no verification needed (D-12)
 
+        # Capture capsule data before flush to avoid expired object issues
+        capsule_data = {
+            "id": capsule.id,
+            "title": capsule.title,
+            "content": capsule.content,
+            "tags": capsule.tags,
+            "visibility": capsule.visibility,
+            "unlock_type": capsule.unlock_type,
+            "creator_id": capsule.creator_id,
+            "views_count": capsule.views_count,
+            "likes_count": capsule.likes_count,
+            "unlocks_count": capsule.unlocks_count,
+            "created_at": capsule.created_at,
+            "updated_at": capsule.updated_at,
+            "media_refs": list(capsule.media_refs),
+        }
+
         # Perform unlock
         capsule.status = CapsuleStatus.unlocked
         capsule.unlocks_count += 1
         await db.flush()
 
         # Extract lat/lng from POINT geometry using ST_X and ST_Y
-        lat_stmt = select(func.ST_Y(capsule.location)).where(Capsule.id == capsule.id)
-        lng_stmt = select(func.ST_X(capsule.location)).where(Capsule.id == capsule.id)
-        lat_result = await db.execute(lat_stmt)
-        lng_result = await db.execute(lng_stmt)
-        latitude = lat_result.scalar() or 0.0
-        longitude = lng_result.scalar() or 0.0
+        # Use a separate session to avoid greenlet issues
+        async with AsyncSessionLocal() as extract_db:
+            lat_stmt = text("SELECT ST_Y(location) FROM capsules WHERE id = :capsule_id")
+            lng_stmt = text("SELECT ST_X(location) FROM capsules WHERE id = :capsule_id")
+            lat_result = await extract_db.execute(lat_stmt, {"capsule_id": capsule_id})
+            lng_result = await extract_db.execute(lng_stmt, {"capsule_id": capsule_id})
+            latitude = lat_result.scalar() or 0.0
+            longitude = lng_result.scalar() or 0.0
 
         # Load media refs for response
         media_refs = [
@@ -236,25 +272,25 @@ async def batch_unlock(
                 content_type=mr.content_type,
                 order=mr.order,
             )
-            for mr in capsule.media_refs
+            for mr in capsule_data["media_refs"]
         ]
 
         unlocked_list.append(
             UnlockedCapsuleContent(
-                id=capsule.id,
-                title=capsule.title,
-                content=capsule.content,
+                id=capsule_data["id"],
+                title=capsule_data["title"],
+                content=capsule_data["content"],
                 latitude=latitude,
                 longitude=longitude,
-                tags=capsule.tags,
-                visibility=capsule.visibility,
-                unlock_type=capsule.unlock_type,
-                creator_id=capsule.creator_id,
-                views_count=capsule.views_count,
-                likes_count=capsule.likes_count,
-                unlocks_count=capsule.unlocks_count,
-                created_at=capsule.created_at,
-                updated_at=capsule.updated_at,
+                tags=capsule_data["tags"],
+                visibility=capsule_data["visibility"],
+                unlock_type=capsule_data["unlock_type"],
+                creator_id=capsule_data["creator_id"],
+                views_count=capsule_data["views_count"],
+                likes_count=capsule_data["likes_count"],
+                unlocks_count=capsule_data["unlocks_count"],
+                created_at=capsule_data["created_at"],
+                updated_at=capsule_data["updated_at"],
                 media_refs=media_refs if media_refs else None,
             )
         )

@@ -51,13 +51,18 @@ Declared values (multiples of 4):
 
 | Role | Size | Weight | Line Height |
 |------|------|--------|-------------|
-| Body | 14px | 400 (normal) | 1.5 |
 | Label | 12px | 600 (semibold) | 1.4 |
-| Heading | 16px | 700 (bold) | 1.3 |
-| Title | 18px | 700 (bold) | 1.2 |
-| Display | 24px | 700 (bold) | 1.2 |
+| Body | 14px | 400 (normal) | 1.5 |
+| Heading | 16px | 600 (semibold) | 1.3 |
+| Display | 20px | 600 (semibold) | 1.2 |
 
-**Font weights used:** 400 (normal), 500 (medium), 600 (semibold), 700 (bold)
+**Font weights used:** 400 (normal), 600 (semibold)
+
+**Design rationale:**
+- Label (12px): Secondary text, timestamps, badges
+- Body (14px): Primary content text, descriptions
+- Heading (16px): Card titles, section headers
+- Display (20px): Screen titles, stats numbers
 
 ---
 
@@ -263,10 +268,12 @@ Action: Navigate to /(admin)/index
 ### Stats Dashboard
 
 ```
+**FOCAL POINT:** Stats dashboard 2x2 grid is the primary visual anchor
+
 Layout: 2x2 grid of StatCards
 StatCard structure:
   - Icon (24px)
-  - Number (24px bold)
+  - Number (20px semibold)
   - Label (12px secondary)
 
 Metrics:
@@ -280,7 +287,7 @@ Metrics:
 
 ```
 Card per report:
-  - Capsule title (16px bold, 1 line)
+  - Capsule title (16px semibold, 1 line)
   - Report reason chip
   - Reporter nickname (14px)
   - Report time (12px secondary)

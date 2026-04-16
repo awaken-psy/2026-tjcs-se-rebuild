@@ -1,8 +1,15 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Marker } from 'react-native-amap3d';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import { MapCapsule } from '../types';
 import { wgs84ToGcj02 } from '../utils/coords';
+
+// Platform-specific imports - only import Marker on native platforms
+let Marker: any = null;
+
+if (Platform.OS !== 'web') {
+  const amap = require('react-native-amap3d');
+  Marker = amap.Marker;
+}
 
 interface MapPinProps {
   capsule: MapCapsule;
@@ -10,6 +17,11 @@ interface MapPinProps {
 }
 
 export function MapPin({ capsule, onPress }: MapPinProps) {
+  // Return null on web platform
+  if (Platform.OS === 'web' || !Marker) {
+    return null;
+  }
+
   // Convert WGS84 (backend) to GCJ-02 (Gaode)
   const gcjCoords = wgs84ToGcj02(capsule.latitude, capsule.longitude);
 

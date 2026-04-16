@@ -3,10 +3,12 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
+    "start": "expo start --clear --dev-client",
+    "start:log": "bash scripts/start-with-logs.sh",
+    "android": "expo start --android --clear --dev-client",
+    "ios": "expo start --ios --clear --dev-client",
+    "web": "expo start --web",
+    "clean:logs": "find logs -name '*.log' -mtime +7 -delete 2>/dev/null || echo 'No old logs to clean'"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

@@ -110,6 +110,61 @@
 - **目标平台**：移动端为主（Android + iOS），管理后台为 Web 端
 - **校园范围**：系统功能基于地理围栏，仅在校园范围内触发地点解锁
 
+## Development Environment
+
+### 技术栈
+
+**前端：**
+- React Native + Expo Router
+- TypeScript
+- Zustand（状态管理）
+- React Native Paper（UI 组件）
+- 高德地图 SDK（react-native-amap3d）
+- Axios（HTTP 客户端）
+
+**后端：**
+- FastAPI（Python Web 框架）
+- PostgreSQL + PostGIS（地理空间数据库）
+- MinIO（对象存储）
+- Docker Compose（开发环境）
+
+### 启动服务
+
+**后端：**
+```bash
+cd backend
+docker-compose up
+```
+
+**前端（带日志）：**
+```bash
+cd frontend
+npm run start:log
+```
+
+### 日志系统
+
+**前端日志：**
+- 位置：`frontend/logs/app-YYYY-MM-DD-HH-mm-ss.log`
+- 自动记录所有 API 请求/响应
+- 应用内有 🐛 调试按钮可查看和导出日志
+
+**后端日志：**
+- 位置：`backend/logs/app.log`
+- Docker 日志：`docker-compose logs -f backend`
+
+**日志管理：**
+```bash
+npm run clean:logs  # 清理7天前的前端日志
+```
+
+### 重要说明
+
+**必须使用开发客户端：**
+- 项目使用了高德地图（react-native-amap3d）
+- 不支持 Expo Go，必须用开发客户端
+- 启动命令已包含 `--dev-client` 参数
+
 ## Current State (v1.0 Milestone Complete)
 
 - **代码量**: Backend ~40,800 行 Python, Frontend ~4,700 行 TypeScript
@@ -153,17 +208,22 @@
 **目标:** 对v1.0已完成的所有功能进行全面的可行性测试，确保每个功能正常工作
 
 **测试范围:**
-- 后端API: 8个阶段，47个API端点
-- 前端UI: 8个主要页面
-- 总计55个测试用例
+- **Phase 09**: 后端API测试 - 55个测试用例，57个API端点
+- **Phase 10**: 前端UI测试 - 31个测试用例，8个主要模块
+- **总计**: 86个测试用例
 
 **测试文档:** `.planning/TESTING-v1.5.md`
 
 **关键目标:**
-- [ ] 完成所有55个测试用例
+- [x] 完成后端API测试 (55/55 通过，100%)
+- [ ] 完成前端UI测试 (0/31 完成，0%)
 - [ ] 修复发现的bug
 - [ ] 确保核心功能100%可用
 - [ ] 不引入新功能，仅验证现有功能
+
+**测试进度:**
+- Phase 09 (后端API): ✅ 已完成 - 所有55个测试用例通过，未发现阻塞性问题
+- Phase 10 (前端UI): 🔄 进行中 - 31个测试用例待执行
 
 ## Next Milestone Goals (after v1.5)
 

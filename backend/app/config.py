@@ -23,8 +23,8 @@ class Settings(BaseSettings):
     # App
     DEBUG: bool = False
     SECRET_KEY: str = "change-me-in-production"
-    APP_NAME: str = "Time Capsule API"
-    APP_VERSION: str = "1.0.0"
+    APP_NAME: str = "时光胶囊·校园 API"
+    APP_VERSION: str = "1.5.0"
 
     # JWT Configuration
     JWT_SECRET_KEY: str = "change-me-jwt-secret-in-production"

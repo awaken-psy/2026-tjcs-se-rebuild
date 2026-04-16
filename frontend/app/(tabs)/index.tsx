@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Platform, Text, NativeSyntheticEvent } from 'react-native';
-import { MapView, Circle, AMapSdk } from 'react-native-amap3d';
-import type { CameraPosition, LatLng } from 'react-native-amap3d';
 import Constants from 'expo-constants';
 import { FAB } from 'react-native-paper';
 import BottomSheet from '@gorhom/bottom-sheet';
@@ -16,12 +14,28 @@ import { MapPin } from '../../src/components/MapPin';
 import { wgs84ToGcj02 } from '../../src/utils/coords';
 import { MapCapsule } from '../../src/types';
 
+// Platform-specific imports - only import react-native-amap3d on native platforms
+let MapView: any = null;
+let Circle: any = null;
+let AMapSdk: any = null;
+let CameraPosition: any = null;
+let LatLng: any = null;
+
+if (Platform.OS !== 'web') {
+  const amap = require('react-native-amap3d');
+  MapView = amap.MapView;
+  Circle = amap.Circle;
+  AMapSdk = amap.AMapSdk;
+  CameraPosition = amap.CameraPosition;
+  LatLng = amap.LatLng;
+}
+
 // Define CameraEvent locally since it's not exported
 interface CameraEvent {
-  cameraPosition: CameraPosition;
+  cameraPosition: any;
   latLngBounds: {
-    southwest: LatLng;
-    northeast: LatLng;
+    southwest: any;
+    northeast: any;
   };
 }
 
@@ -29,13 +43,14 @@ interface CameraEvent {
 const gaodeAndroidKey = Constants.expoConfig?.extra?.gaodeAndroidKey || '';
 const gaodeIosKey = Constants.expoConfig?.extra?.gaodeIosKey || '';
 
-// Check if we have valid keys (not placeholder values)
+// Check if we have valid keys (not placeholder values) and not on web
 const hasValidKey =
-  (Platform.OS === 'android' && gaodeAndroidKey && gaodeAndroidKey !== 'YOUR_ANDROID_KEY') ||
-  (Platform.OS === 'ios' && gaodeIosKey && gaodeIosKey !== 'YOUR_IOS_KEY');
+  Platform.OS !== 'web' &&
+  ((Platform.OS === 'android' && gaodeAndroidKey && gaodeAndroidKey !== 'YOUR_ANDROID_KEY') ||
+   (Platform.OS === 'ios' && gaodeIosKey && gaodeIosKey !== 'YOUR_IOS_KEY'));
 
-// Initialize AMap SDK with platform-specific key
-if (hasValidKey) {
+// Initialize AMap SDK with platform-specific key (only on native platforms)
+if (hasValidKey && AMapSdk && AMapSdk.init) {
   AMapSdk.init(
     Platform.select({
       android: gaodeAndroidKey,
@@ -46,7 +61,7 @@ if (hasValidKey) {
 
 export default function MapScreen() {
   const bottomSheetRef = useRef<any>(null);
-  const mapViewRef = useRef<MapView>(null);
+  const mapViewRef = useRef<any>(null);
   const [isMapReady, setIsMapReady] = useState(false);
 
   const {
@@ -69,6 +84,14 @@ export default function MapScreen() {
     const ne_lat = viewport.latitude + latDelta / 2;
     const ne_lng = viewport.longitude + lngDelta / 2;
 
+    // Debug: Log bbox parameters
+    console.log('[MapScreen] fetchCapsules called:', {
+      viewport,
+      bbox: { sw_lat, sw_lng, ne_lat, ne_lng },
+      filters,
+      isAuthenticated,
+    });
+
     setLoading(true);
     try {
       const tags = filters.tags.length > 0 ? filters.tags.join(',') : undefined;
@@ -79,9 +102,23 @@ export default function MapScreen() {
         tags,
         status: filters.status || undefined,
       });
+
+      // Debug: Log API response
+      console.log('[MapScreen] API response:', {
+        capsulesCount: data.capsules.length,
+        total: data.total,
+        capsules: data.capsules.map((c: MapCapsule) => ({
+          id: c.id,
+          title: c.title,
+          lat: c.latitude,
+          lng: c.longitude,
+          status: c.status,
+        })),
+      });
+
       setCapsules(data.capsules);
     } catch (error) {
-      console.error('Failed to fetch map capsules:', error);
+      console.error('[MapScreen] Failed to fetch map capsules:', error);
     } finally {
       setLoading(false);
     }
@@ -133,6 +170,21 @@ export default function MapScreen() {
           </Text>
         </View>
       </View>
+    );
+  }
+
+  // Web platform placeholder
+  if (Platform.OS === 'web') {
+    return (
+      <GestureHandlerRootView style={styles.container}>
+        <FilterBar />
+        <View style={styles.placeholder}>
+          <Text style={styles.placeholderTitle}>地图功能</Text>
+          <Text style={styles.placeholderText}>地图组件在 Web 平台上不可用</Text>
+          <Text style={styles.placeholderHint}>请使用 Android 或 iOS 应用查看地图</Text>
+        </View>
+        <CapsuleBottomSheet bottomSheetRef={bottomSheetRef} />
+      </GestureHandlerRootView>
     );
   }
 

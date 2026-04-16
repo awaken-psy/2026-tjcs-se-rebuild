@@ -4,9 +4,13 @@ import logging
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.capsule import Capsule, CapsuleStatus, Visibility
 from app.models.friendship import Friendship, FriendshipStatus
+from app.models.like import Like
+from app.models.bookmark import Bookmark
+from app.models.comment import Comment
 from app.schemas.map import MapCapsuleItem, MapCapsulesRequest
 
 logger = logging.getLogger(__name__)
@@ -175,6 +179,12 @@ async def get_capsule_summary(
     lat_result = await db.execute(lat_stmt)
     lng_result = await db.execute(lng_stmt)
 
+    # Fetch interaction data
+    likes_count = await _get_likes_count(db, capsule_id)
+    comments_count = await _get_comments_count(db, capsule_id)
+    is_liked = await _has_liked(db, user_id, capsule_id)
+    is_bookmarked = await _has_bookmarked(db, user_id, capsule_id)
+
     return {
         "id": capsule.id,
         "title": capsule.title,
@@ -185,6 +195,10 @@ async def get_capsule_summary(
         "created_at": capsule.created_at,
         "latitude": lat_result.scalar() or 0.0,
         "longitude": lng_result.scalar() or 0.0,
+        "likes_count": likes_count,
+        "comments_count": comments_count,
+        "is_liked": is_liked,
+        "is_bookmarked": is_bookmarked,
     }
 
 
@@ -212,12 +226,37 @@ async def _is_friend_of(db: AsyncSession, user_id: int, creator_id: int) -> bool
 
 async def _has_bookmarked(db: AsyncSession, user_id: int, capsule_id: int) -> bool:
     """Check if user has bookmarked the capsule. Per D-24."""
-    from app.models.bookmark import Bookmark
-
     result = await db.execute(
         select(Bookmark).where(
             Bookmark.user_id == user_id,
             Bookmark.capsule_id == capsule_id
+        )
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def _get_likes_count(db: AsyncSession, capsule_id: int) -> int:
+    """Get total likes count for a capsule."""
+    result = await db.execute(
+        select(func.count(Like.id)).where(Like.capsule_id == capsule_id)
+    )
+    return result.scalar() or 0
+
+
+async def _get_comments_count(db: AsyncSession, capsule_id: int) -> int:
+    """Get total comments count for a capsule."""
+    result = await db.execute(
+        select(func.count(Comment.id)).where(Comment.capsule_id == capsule_id)
+    )
+    return result.scalar() or 0
+
+
+async def _has_liked(db: AsyncSession, user_id: int, capsule_id: int) -> bool:
+    """Check if user has liked the capsule."""
+    result = await db.execute(
+        select(Like).where(
+            Like.user_id == user_id,
+            Like.capsule_id == capsule_id
         )
     )
     return result.scalar_one_or_none() is not None

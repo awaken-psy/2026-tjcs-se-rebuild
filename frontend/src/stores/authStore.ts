@@ -44,9 +44,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   setUser: (user) => {
     if (user) {
-      SecureStore.setItemAsync('user', JSON.stringify(user));
+      SecureStore.setItemAsync('user', JSON.stringify(user)).catch(err => {
+        console.error('Failed to save user to SecureStore:', err);
+      });
     } else {
-      SecureStore.deleteItemAsync('user');
+      SecureStore.deleteItemAsync('user').catch(err => {
+        console.error('Failed to delete user from SecureStore:', err);
+      });
     }
     set({ user, isAuthenticated: !!user });
   },

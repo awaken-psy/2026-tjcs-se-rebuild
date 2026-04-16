@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.user import User, UserRole
 from app.schemas.auth import (
+    AuthResponse,
     PasswordResetConfirm,
     PasswordResetRequest,
     SMSCodeRequest,
@@ -36,7 +37,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post(
     "/register/email",
-    response_model=UserResponse,
+    response_model=AuthResponse,
     responses={
         409: {"model": ErrorResponse, "description": "Email already registered"},
         422: {"model": ErrorResponse, "description": "Weak password"},
@@ -46,7 +47,7 @@ async def register_email(
     body: UserCreateEmail,
     response: Response,
     db: AsyncSession = Depends(get_db),
-) -> UserResponse:
+) -> AuthResponse:
     """
     Register a new user with email and password.
     Per D-01: Email/password registration with verification.
@@ -87,12 +88,22 @@ async def register_email(
     # Create token pair and set cookies
     token_pair = create_token_pair(user.id)
     _set_cookies(response, token_pair)
-    return UserResponse.model_validate(user)
+
+    return AuthResponse(
+        id=user.id,
+        email=user.email,
+        phone=user.phone,
+        display_name=user.display_name,
+        role=user.role.value,
+        created_at=user.created_at.isoformat(),
+        access_token=token_pair.access_token,
+        refresh_token=token_pair.refresh_token,
+    )
 
 
 @router.post(
     "/register/phone",
-    response_model=UserResponse,
+    response_model=AuthResponse,
     responses={
         400: {"model": ErrorResponse, "description": "Invalid SMS code"},
         409: {"model": ErrorResponse, "description": "Phone already registered"},
@@ -102,7 +113,7 @@ async def register_phone(
     body: UserCreatePhone,
     response: Response,
     db: AsyncSession = Depends(get_db),
-) -> UserResponse:
+) -> AuthResponse:
     """
     Register a new user with phone and SMS verification code.
     Per D-01: Phone/SMS registration with verification.
@@ -149,7 +160,17 @@ async def register_phone(
     # Create token pair and set cookies
     token_pair = create_token_pair(user.id)
     _set_cookies(response, token_pair)
-    return UserResponse.model_validate(user)
+
+    return AuthResponse(
+        id=user.id,
+        email=user.email,
+        phone=user.phone,
+        display_name=user.display_name,
+        role=user.role.value,
+        created_at=user.created_at.isoformat(),
+        access_token=token_pair.access_token,
+        refresh_token=token_pair.refresh_token,
+    )
 
 
 @router.post(
@@ -176,7 +197,7 @@ async def request_sms_code(
 
 @router.post(
     "/login",
-    response_model=UserResponse,
+    response_model=AuthResponse,
     responses={
         401: {"model": ErrorResponse, "description": "Invalid credentials"},
         403: {"model": ErrorResponse, "description": "Account deactivated or locked"},
@@ -186,7 +207,7 @@ async def login(
     body: UserLogin,
     response: Response,
     db: AsyncSession = Depends(get_db),
-) -> UserResponse:
+) -> AuthResponse:
     """
     Login with email/password or phone/SMS code.
     Per AUTH-03: Dual login method support.
@@ -299,7 +320,17 @@ async def login(
     # Create token pair and set cookies
     token_pair = create_token_pair(user.id)
     _set_cookies(response, token_pair)
-    return UserResponse.model_validate(user)
+
+    return AuthResponse(
+        id=user.id,
+        email=user.email,
+        phone=user.phone,
+        display_name=user.display_name,
+        role=user.role.value,
+        created_at=user.created_at.isoformat(),
+        access_token=token_pair.access_token,
+        refresh_token=token_pair.refresh_token,
+    )
 
 
 @router.post(

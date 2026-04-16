@@ -72,6 +72,19 @@ class TokenPair(BaseModel):
     token_type: str = "bearer"
 
 
+class AuthResponse(BaseModel):
+    """Schema for login/register response with user and tokens."""
+
+    id: int
+    email: str
+    phone: str | None = None
+    display_name: str | None = None
+    role: str
+    created_at: str
+    access_token: str
+    refresh_token: str
+
+
 class PasswordResetRequest(BaseModel):
     """Schema for password reset request."""
 

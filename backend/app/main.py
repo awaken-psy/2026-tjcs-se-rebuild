@@ -92,7 +92,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    description="Campus time capsule application backend",
+    description="时光胶囊·校园 - v1.5 后端API\n\n功能验证测试版本，包含所有核心功能模块",
     version=settings.APP_VERSION,
     docs_url="/docs",
     redoc_url="/redoc",
