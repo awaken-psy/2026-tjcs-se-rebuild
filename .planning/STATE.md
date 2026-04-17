@@ -69,7 +69,7 @@ v1.5 Milestone - Testing & Verification
 
 ## Pending Todos
 
-(None)
+- [手机登录](.planning/todos/pending/2026-04-17-phone-login.md) — 手机号登录功能
 
 ## Session Log
 
