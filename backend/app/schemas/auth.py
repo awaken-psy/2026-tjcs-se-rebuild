@@ -25,6 +25,7 @@ class UserCreatePhone(BaseModel):
 
     phone: str
     verification_code: str
+    password: str
     display_name: str | None = None
 
     @field_validator("phone")
@@ -37,8 +38,15 @@ class UserCreatePhone(BaseModel):
     @field_validator("verification_code")
     @classmethod
     def validate_code(cls, v: str) -> str:
-        if not re.match(r"^\d{6}$", v):
-            raise ValueError("Verification code must be 6 digits")
+        if not re.match(r"^\d{4}$", v):
+            raise ValueError("Verification code must be 4 digits")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def password_min_length(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("Password must be at least 8 characters")
         return v
 
 

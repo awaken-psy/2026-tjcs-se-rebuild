@@ -54,6 +54,80 @@ export async function registerWithEmail(email: string, password: string, display
   };
 }
 
+export async function registerWithPhone(
+  phone: string,
+  code: string,
+  password: string,
+  display_name: string
+): Promise<User> {
+  const response = await api.post<AuthResponse>('/auth/register/phone', {
+    phone,
+    verification_code: code,
+    password,
+    display_name,
+  });
+
+  // Save tokens to SecureStore for React Native
+  await saveTokens(response.data.access_token, response.data.refresh_token);
+
+  return {
+    id: response.data.id,
+    email: response.data.email || null,
+    phone: response.data.phone || null,
+    display_name: response.data.display_name,
+    avatar_url: null,
+    role: response.data.role as 'user' | 'admin',
+    created_at: response.data.created_at,
+  };
+}
+
+export async function requestSmsCode(phone: string): Promise<void> {
+  await api.post('/auth/sms-code', { phone });
+}
+
+export async function loginWithPhoneAndPassword(
+  phone: string,
+  password: string
+): Promise<User> {
+  const response = await api.post<AuthResponse>('/auth/login', { phone, password });
+
+  // Save tokens to SecureStore for React Native
+  await saveTokens(response.data.access_token, response.data.refresh_token);
+
+  return {
+    id: response.data.id,
+    email: response.data.email || null,
+    phone: response.data.phone || null,
+    display_name: response.data.display_name,
+    avatar_url: null,
+    role: response.data.role as 'user' | 'admin',
+    created_at: response.data.created_at,
+  };
+}
+
+export async function loginWithPhoneAndCode(
+  phone: string,
+  code: string
+): Promise<User> {
+  const response = await api.post<AuthResponse>('/auth/login', {
+    phone,
+    verification_code: code,
+  });
+
+  // Save tokens to SecureStore for React Native
+  await saveTokens(response.data.access_token, response.data.refresh_token);
+
+  return {
+    id: response.data.id,
+    email: response.data.email || null,
+    phone: response.data.phone || null,
+    display_name: response.data.display_name,
+    avatar_url: null,
+    role: response.data.role as 'user' | 'admin',
+    created_at: response.data.created_at,
+  };
+}
+
 export async function logout(): Promise<void> {
   try {
     await api.post('/auth/logout');

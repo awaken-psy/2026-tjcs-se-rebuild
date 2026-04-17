@@ -115,8 +115,8 @@ async def register_phone(
     db: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
     """
-    Register a new user with phone and SMS verification code.
-    Per D-01: Phone/SMS registration with verification.
+    Register a new user with phone, SMS verification code, and password.
+    Per D-01: Phone/SMS registration with verification and password.
     """
     sms_service = get_sms_service()
 
@@ -127,6 +127,16 @@ async def register_phone(
             detail=ErrorResponse(
                 detail="Invalid or expired verification code",
                 code="INVALID_SMS_CODE",
+            ).model_dump(),
+        )
+
+    # Validate password strength per D-03
+    if not validate_password_strength(body.password):
+        raise HTTPException(
+            status_code=422,
+            detail=ErrorResponse(
+                detail="Password must be at least 8 characters with both letters and digits",
+                code="WEAK_PASSWORD",
             ).model_dump(),
         )
 
@@ -142,7 +152,7 @@ async def register_phone(
             ).model_dump(),
         )
 
-    # Create user with derived display name and placeholder email
+    # Create user with derived display name, placeholder email, and password hash
     display_name = body.display_name or f"User****{body.phone[-4:]}"
     # Generate placeholder email using phone number (unique)
     placeholder_email = f"phone_{body.phone}@placeholder.internal"
@@ -151,7 +161,7 @@ async def register_phone(
         phone=body.phone,
         display_name=display_name,
         role=UserRole.user,
-        password_hash=None,  # Phone-only users may not have password
+        password_hash=hash_password(body.password),
     )
     db.add(user)
     await db.commit()
