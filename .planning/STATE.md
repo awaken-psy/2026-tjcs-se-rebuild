@@ -69,7 +69,9 @@ v1.5 Milestone - Testing & Verification
 
 ## Pending Todos
 
-(None)
+1. [邮箱注册添加验证码](.planning/todos/pending/2026-04-17-email-register-verification-code.md) — 邮箱注册流程添加验证码验证
+   - Area: auth
+   - Files: frontend/app/(auth)/register.tsx
 
 ## Session Log
 
