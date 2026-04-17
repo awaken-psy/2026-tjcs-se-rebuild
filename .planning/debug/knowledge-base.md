@@ -35,4 +35,13 @@ Resolved debug sessions. Used by `gsd-debugger` to surface known-pattern hypothe
 - **Root cause:** Map viewport default was changed from Beijing to Shanghai in an uncommitted change, but test capsule fixtures still used Beijing coordinates, causing bbox queries to return empty results since no capsules existed within the Shanghai viewport area
 - **Fix:** Updated all test fixtures across 10 test files to use Shanghai coordinates (Tongji University Jiading Campus: 31.2844, 121.2147) matching the viewport default
 - **Files changed:** backend/tests/conftest.py, backend/tests/test_map.py, backend/tests/test_capsules.py, backend/tests/test_bookmarks.py, backend/tests/test_comments.py, backend/tests/test_likes.py, backend/tests/test_reports.py, backend/tests/test_media.py, backend/tests/test_media_e2e.py, backend/tests/test_rate_limit.py
+
+---
+
+## register-error-prompts — Register form lacks field-level validation and real-time error feedback
+- **Date:** 2026-04-18
+- **Error patterns:** register, validation, error prompts, real-time, field-level, HelperText, form feedback, user experience
+- **Root cause:** register.tsx lacked per-field error states and real-time validation. Only had a single global `error` state that showed one error message at the bottom of the form, making it unclear which field had the problem. Validation only occurred on form submission or code request, not during input.
+- **Fix:** Implemented comprehensive field-level validation system: 1) Added per-field error states (emailError, phoneError, codeError, passwordError, displayNameError), 2) Created real-time validation functions that return error messages, 3) Updated input change handlers to validate on each keystroke, 4) Added field-level HelperText components below each input showing specific errors, 5) Improved error messages to be more specific and user-friendly, 6) Updated error handlers to set appropriate field-level errors instead of global error
+- **Files changed:** frontend/app/(auth)/register.tsx
 ---
