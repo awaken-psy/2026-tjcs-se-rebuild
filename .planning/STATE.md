@@ -75,9 +75,12 @@ v1.5 Milestone - Testing & Verification
 2. [创建 capsule 页面并正确路由](.planning/todos/pending/2026-04-18-capsule.md) — 创建 capsule 页面并正确路由
    - Area: ui
    - Files: frontend/app/mycapsule
-3. [高德定位SDK替换expo-location可行性研究](.planning/todos/pending/2026-04-18-amap-geolocation-replacement.md) — 研究使用纯定位SDK替换expo-location
-   - Area: ui
-   - Files: frontend/app/create-capsule.tsx, frontend/src/utils/coords.ts
+
+## Recently Completed
+
+- [高德定位SDK替换expo-location可行性研究](.planning/todos/completed/2026-04-18-amap-geolocation-replacement.md) — **已归档：不可行**
+  - 原因：`react-native-amap3d` 和 `react-native-amap-geolocation` 在 Android 上存在 DEX 重复类冲突
+  - 决策：保留 `expo-location` + WGS84→GCJ-02 坐标转换方案
 
 ## Session Log
 
