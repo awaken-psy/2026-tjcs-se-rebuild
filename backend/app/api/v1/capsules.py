@@ -8,6 +8,7 @@ from app.api.deps.auth import get_current_user
 from app.database import get_db
 from app.models.bookmark import Bookmark
 from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
+from app.models.capsule_view import CapsuleView
 from app.models.friendship import Friendship, FriendshipStatus
 from app.models.user import User
 from app.schemas.capsule import (
@@ -16,7 +17,7 @@ from app.schemas.capsule import (
     CapsuleResponse,
     CapsuleUpdate,
 )
-from app.schemas.stats import CapsuleStatsResponse
+from app.schemas.stats import CapsuleStats, CapsuleStatsResponse
 from app.schemas.user import ErrorResponse
 from app.services.capsule import (
     create_capsule,
