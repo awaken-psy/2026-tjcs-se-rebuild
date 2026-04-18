@@ -10,6 +10,7 @@ class CapsuleStats(BaseModel):
 
     capsule_id: int
     title: str
+    content: str | None = None
     views_count: int = 0
     likes_count: int = 0
     unlocks_count: int = 0

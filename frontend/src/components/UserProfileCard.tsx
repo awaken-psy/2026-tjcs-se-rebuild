@@ -118,9 +118,14 @@ export function UserProfileCard({ user }: UserProfileProps) {
                     <Text style={styles.rankText}>{index + 1}</Text>
                   </View>
                   <View style={styles.topCapsuleContent}>
-                    <Text style={styles.topCapsuleTitle} numberOfLines={2}>
+                    <Text style={styles.topCapsuleTitle} numberOfLines={1}>
                       {capsule.title}
                     </Text>
+                    {capsule.content && (
+                      <Text style={styles.topCapsulePreview} numberOfLines={2}>
+                        {capsule.content}
+                      </Text>
+                    )}
                     <View style={styles.topCapsuleStats}>
                       <View style={styles.topCapsuleStat}>
                         <MaterialIcons name="visibility" size={14} color="#666" />
@@ -251,8 +256,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#333',
-    marginBottom: 8,
-    minHeight: 40,
+    marginBottom: 4,
+  },
+  topCapsulePreview: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 6,
+    lineHeight: 16,
   },
   topCapsuleStats: {
     flexDirection: 'row',

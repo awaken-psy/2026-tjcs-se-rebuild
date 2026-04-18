@@ -99,6 +99,7 @@ export async function deleteCapsule(capsuleId: number): Promise<{ detail: string
 export interface CapsuleStats {
   capsule_id: number;
   title: string;
+  content: string | null;
   views_count: number;
   likes_count: number;
   unlocks_count: number;

@@ -200,6 +200,7 @@ async def get_user_capsules_stats(
             CapsuleStats(
                 capsule_id=capsule.id,
                 title=capsule.title,
+                content=capsule.content,
                 views_count=capsule.views_count,
                 likes_count=capsule.likes_count,
                 unlocks_count=capsule.unlocks_count,
