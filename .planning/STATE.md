@@ -84,6 +84,9 @@ v1.5 Milestone - Testing & Verification
 5. [移除地图热力图功能](.planning/todos/pending/2026-04-18-remove-map-heatmap-feature.md) — 移除地图页面的热力图按钮和相关函数
    - Area: ui
    - Files: frontend/app/(tabs)/index.tsx, frontend/src/stores/mapStore.ts, frontend/src/api/map.ts
+6. [设计setting页面和个人卡片UI](.planning/todos/pending/2026-04-18-setting-ui.md) — 创建个人资料页面，展示用户信息和胶囊统计
+   - Area: ui
+   - Files: frontend/app/(tabs)/profile.tsx, frontend/src/api/capsules.ts
 
 ## Recently Completed
 
