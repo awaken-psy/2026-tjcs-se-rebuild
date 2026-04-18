@@ -81,6 +81,9 @@ v1.5 Milestone - Testing & Verification
 4. [完成胶囊详情页面](.planning/todos/pending/2026-04-18-complete-capsule-detail-page.md) — 实现胶囊详情页面，调用 API: GET `/api/v1/capsules/{capsule_id}`
    - Area: ui
    - Files: frontend/src/api/capsules.ts, backend/app/api/v1/capsules.py
+5. [移除地图热力图功能](.planning/todos/pending/2026-04-18-remove-map-heatmap-feature.md) — 移除地图页面的热力图按钮和相关函数
+   - Area: ui
+   - Files: frontend/app/(tabs)/index.tsx, frontend/src/stores/mapStore.ts, frontend/src/api/map.ts
 
 ## Recently Completed
 
