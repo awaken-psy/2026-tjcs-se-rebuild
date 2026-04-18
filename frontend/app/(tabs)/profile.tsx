@@ -5,7 +5,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,7 +15,6 @@ import {
 import { Button } from 'react-native-paper';
 import { CapsuleStatus, CapsuleVisibility, deleteCapsule, listMyCapsules, SortBy, UnlockType } from '../../src/api/capsules';
 import { TimelineView } from '../../src/components/TimelineView';
-import { UserProfileCard } from '../../src/components/UserProfileCard';
 import { useAuth } from '../../src/hooks/useAuth';
 import { Capsule } from '../../src/types';
 
@@ -165,7 +163,7 @@ export default function ProfileScreen() {
         },
       ]
     );
-  }, [selectedCapsules, fetchCapsules]);
+  }, [selectedCapsules]);
 
   // Set header right buttons
   useLayoutEffect(() => {
@@ -257,10 +255,7 @@ export default function ProfileScreen() {
   }, [fetchCapsules, user]);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-      {/* User Profile Card */}
-      <UserProfileCard user={user} />
-
+    <View style={styles.container}>
       {/* Filters Toggle Button */}
       <View style={styles.filterToggleContainer}>
         <TouchableOpacity
@@ -472,7 +467,6 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f5f5' },
-  contentContainer: { paddingBottom: 80 }, // Extra padding for admin button
   filterToggleContainer: {
     backgroundColor: '#fff',
     borderBottomWidth: 1,

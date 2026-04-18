@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Card, Checkbox, Chip, useTheme } from 'react-native-paper';
-import { MaterialIcons } from 'react-native-vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Capsule } from '../types';
 
 interface CapsuleCardProps {

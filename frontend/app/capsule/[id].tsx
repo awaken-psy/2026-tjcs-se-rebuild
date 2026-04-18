@@ -1,4 +1,5 @@
-import { useRoute, useRouter } from 'expo-router';
+import { useRoute } from '@react-navigation/native';
+import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,

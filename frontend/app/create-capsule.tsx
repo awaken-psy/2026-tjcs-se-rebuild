@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { useRouter, useRoute } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -12,7 +12,8 @@ import {
   View,
 } from 'react-native';
 import { Button, Chip, HelperText, Snackbar } from 'react-native-paper';
-import { Capsule, CapsuleVisibility, UnlockType, createCapsule, updateCapsule, getCapsule } from '../src/api/capsules';
+import { CapsuleVisibility, UnlockType, createCapsule, updateCapsule, getCapsule } from '../src/api/capsules';
+import { Capsule } from '../src/types';
 import { wgs84ToGcj02 } from '../src/utils/coords';
 
 interface LocationCoords {
@@ -22,8 +23,8 @@ interface LocationCoords {
 
 export default function CreateCapsuleScreen() {
   const router = useRouter();
-  const route = useRoute();
-  const capsuleId = route.params?.capsuleId ? Number(route.params.capsuleId) : null;
+  const searchParams = useLocalSearchParams();
+  const capsuleId = searchParams.capsuleId ? Number(searchParams.capsuleId) : null;
   const isEditMode = !!capsuleId;
 
   // Default location: Tongji University Jiading Campus (in GCJ-02 format)

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Button } from 'react-native-paper';
 import { getCapsuleStats, CapsuleStats } from '../src/api/capsules';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 
 export default function CapsuleStatsScreen() {
   const router = useRouter();
