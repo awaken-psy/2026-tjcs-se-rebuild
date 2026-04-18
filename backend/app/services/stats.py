@@ -134,7 +134,7 @@ async def get_capsule_stats(
     db: AsyncSession,
     capsule_id: int,
 ) -> CapsuleStats | None:
-    """Get statistics for a capsule."""
+    """Get statistics for a single capsule."""
     result = await db.execute(
         select(
             Capsule.views_count,
@@ -157,11 +157,57 @@ async def get_capsule_stats(
 
     return CapsuleStats(
         capsule_id=capsule_id,
+        title="",  # Will be filled from capsule model
         views_count=row.views_count,
         likes_count=row.likes_count,
         unlocks_count=row.unlocks_count,
         last_viewed_at=last_viewed,
     )
+
+
+async def get_user_capsules_stats(
+    db: AsyncSession,
+    user_id: int,
+) -> tuple[list[CapsuleStats], int]:
+    """Get statistics for all capsules belonging to a user.
+
+    Returns:
+        tuple: (list of CapsuleStats, total count)
+    """
+    from sqlalchemy import func
+
+    # Query all capsules for the user (excluding deleted)
+    result = await db.execute(
+        select(Capsule).where(
+            Capsule.creator_id == user_id,
+            Capsule.is_deleted == False
+        )
+    )
+    capsules = list(result.scalars().all())
+
+    stats_list = []
+    for capsule in capsules:
+        # Get last viewed_at for this capsule
+        view_result = await db.execute(
+            select(CapsuleView.viewed_at)
+            .where(CapsuleView.capsule_id == capsule.id)
+            .order_by(CapsuleView.viewed_at.desc())
+            .limit(1)
+        )
+        last_viewed = view_result.scalar_one_or_none()
+
+        stats_list.append(
+            CapsuleStats(
+                capsule_id=capsule.id,
+                title=capsule.title,
+                views_count=capsule.views_count,
+                likes_count=capsule.likes_count,
+                unlocks_count=capsule.unlocks_count,
+                last_viewed_at=last_viewed,
+            )
+        )
+
+    return stats_list, len(stats_list)
 
 
 async def get_system_stats(db: AsyncSession) -> dict:

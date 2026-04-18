@@ -14,6 +14,10 @@ interface TimelineViewProps {
   capsules: Capsule[];
   sortBy: 'created_at' | 'unlock_at';
   onCapsulePress?: (capsule: Capsule) => void;
+  onDetailPress?: (capsuleId: number) => void;
+  deleteMode?: boolean;
+  selectedCapsules?: Set<number>;
+  onToggleSelect?: (capsuleId: number) => void;
 }
 
 function buildTimelineItems(capsules: Capsule[], sortBy: 'created_at' | 'unlock_at'): TimelineItem[] {
@@ -50,7 +54,15 @@ function buildTimelineItems(capsules: Capsule[], sortBy: 'created_at' | 'unlock_
   return items;
 }
 
-export function TimelineView({ capsules, sortBy, onCapsulePress }: TimelineViewProps) {
+export function TimelineView({
+  capsules,
+  sortBy,
+  onCapsulePress,
+  onDetailPress,
+  deleteMode = false,
+  selectedCapsules = new Set(),
+  onToggleSelect,
+}: TimelineViewProps) {
   const items = buildTimelineItems(capsules, sortBy);
 
   const renderItem = ({ item }: { item: TimelineItem }) => {
@@ -67,16 +79,30 @@ export function TimelineView({ capsules, sortBy, onCapsulePress }: TimelineViewP
     }
 
     return (
-      <View style={styles.capsuleRow}>
-        <View style={styles.timelineLeft}>
+      <View style={[styles.capsuleRow, deleteMode && styles.capsuleRowInDeleteMode]}>
+        {deleteMode && (
+          <View style={styles.checkboxContainer}>
+            <CapsuleCard
+              capsule={item.capsule!}
+              deleteMode={deleteMode}
+              selected={selectedCapsules.has(item.capsule!.id)}
+              onToggleSelect={onToggleSelect}
+              onPress={undefined}
+            />
+          </View>
+        )}
+        <View style={[styles.timelineLeft, deleteMode && styles.timelineLeftHidden]}>
           <View style={styles.timelineDot} />
           <View style={styles.timelineDotLine} />
         </View>
-        <View style={styles.capsuleContent}>
-          <CapsuleCard
-            capsule={item.capsule!}
-            onPress={onCapsulePress}
-          />
+        <View style={[styles.capsuleContent, deleteMode && styles.capsuleContentInDeleteMode]}>
+          {!deleteMode && (
+            <CapsuleCard
+              capsule={item.capsule!}
+              onPress={onCapsulePress}
+              onDetailPress={onDetailPress}
+            />
+          )}
         </View>
       </View>
     );
@@ -121,9 +147,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingRight: 8,
   },
+  capsuleRowInDeleteMode: {
+    paddingLeft: 8,
+  },
   timelineLeft: {
     width: 32,
     alignItems: 'center',
+  },
+  timelineLeftHidden: {
+    width: 0,
+    opacity: 0,
   },
   timelineDot: {
     width: 10,
@@ -137,6 +170,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#ddd',
   },
   capsuleContent: { flex: 1, paddingBottom: 4 },
+  capsuleContentInDeleteMode: {
+    display: 'none',
+  },
+  checkboxContainer: {
+    flex: 1,
+    marginLeft: 8,
+  },
   empty: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   emptyText: { color: '#999', fontSize: 16 },
 });

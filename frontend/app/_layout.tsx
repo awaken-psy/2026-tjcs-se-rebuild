@@ -123,6 +123,31 @@ function RootLayoutNav() {
               },
             }}
           />
+          <Stack.Screen
+            name="capsule-stats"
+            options={{
+              headerShown: true,
+              title: 'Statistics',
+              headerBackVisible: true,
+              headerTintColor: '#333',
+              headerTitleStyle: {
+                color: '#333',
+              },
+            }}
+          />
+          <Stack.Screen
+            name="capsule/[id]"
+            options={{
+              headerShown: true,
+              title: '胶囊详情',
+              headerBackVisible: true,
+              headerTintColor: '#333',
+              headerTitleStyle: {
+                color: '#333',
+                fontWeight: '600',
+              },
+            }}
+          />
         </Stack>
       </ThemeProvider>
     </PaperProvider>

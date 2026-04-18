@@ -39,6 +39,15 @@ class Settings(BaseSettings):
     ALIBABA_SMS_SIGN_NAME: str = ""
     ALIBABA_SMS_TEMPLATE_CODE: str = ""
 
+    # Email Configuration
+    EMAIL_PROVIDER: str = "mock"  # "mock" for dev, "smtp" for prod
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USE_TLS: bool = True
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+
     # Push Configuration (per D-02)
     PUSH_PROVIDER: str = "mock"  # "mock" for dev, "jpush" for prod
     JPUSH_APP_KEY: str = ""

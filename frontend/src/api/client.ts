@@ -12,6 +12,9 @@ const api = axios.create({
   baseURL: API_URL,
   timeout: 10000,
   withCredentials: true, // For cookie-based auth
+  headers: {
+    'Content-Type': 'application/json; charset=utf-8',
+  },
 });
 
 // Request interceptor: attach JWT from SecureStore and log request

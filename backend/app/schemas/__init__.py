@@ -1,7 +1,7 @@
 """Schemas package."""
 
 from app.schemas.auth import (
-    PasswordResetConfirm,
+    PasswordResetCodeRequest,
     PasswordResetRequest,
     SMSCodeRequest,
     TokenPair,
@@ -17,8 +17,8 @@ __all__ = [
     "SMSCodeRequest",
     "UserLogin",
     "TokenPair",
+    "PasswordResetCodeRequest",
     "PasswordResetRequest",
-    "PasswordResetConfirm",
     "UserResponse",
     "UserPublic",
     "ErrorResponse",

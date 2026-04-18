@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,10 +14,19 @@ import {
   View,
 } from 'react-native';
 import { Button } from 'react-native-paper';
-import { CapsuleStatus, CapsuleVisibility, listMyCapsules, SortBy, UnlockType } from '../../src/api/capsules';
+import { CapsuleStatus, CapsuleVisibility, deleteCapsule, listMyCapsules, SortBy, UnlockType } from '../../src/api/capsules';
 import { TimelineView } from '../../src/components/TimelineView';
+import { UserProfileCard } from '../../src/components/UserProfileCard';
 import { useAuth } from '../../src/hooks/useAuth';
 import { Capsule } from '../../src/types';
+
+// Debug logging for navigation issues
+const DEBUG_NAV = true;
+const navLog = (message: string, data?: any) => {
+  if (DEBUG_NAV) {
+    console.log(`[PROFILE_DEBUG] ${message}`, data !== undefined ? data : '');
+  }
+};
 
 type FilterOption = 'all' | CapsuleStatus | CapsuleVisibility | UnlockType;
 
@@ -35,25 +45,184 @@ export default function ProfileScreen() {
   const [unlockTypeFilter, setUnlockTypeFilter] = useState<UnlockType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const [deleteMode, setDeleteMode] = useState(false);
+  const [selectedCapsules, setSelectedCapsules] = useState<Set<number>>(new Set());
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Log component lifecycle
+  useEffect(() => {
+    navLog('[Profile] Component mounted');
+    navLog('[Profile] Navigation state', {
+      isFocused: navigation.isFocused(),
+      canGoBack: navigation.canGoBack(),
+    });
+
+    // Listen to navigation events
+    const unsubscribe = navigation.addListener('focus', () => {
+      navLog('[Profile] Screen focused');
+    });
+
+    const unsubscribeBlur = navigation.addListener('blur', () => {
+      navLog('[Profile] Screen blurred');
+    });
+
+    return () => {
+      navLog('[Profile] Component unmounting');
+      unsubscribe();
+      unsubscribeBlur();
+    };
+  }, [navigation]);
+
+  // Handle + button press with logging
+  const handleCreateCapsule = useCallback(() => {
+    navLog('[Profile] + button pressed, navigating to create-capsule');
+    navLog('[Profile] Navigation state before push', {
+      isFocused: navigation.isFocused(),
+      canGoBack: navigation.canGoBack(),
+    });
+    router.push('/create-capsule');
+    navLog('[Profile] router.push called');
+  }, [router, navigation]);
+
+  // Handle stats button press
+  const handleStats = useCallback(() => {
+    navLog('[Profile] Stats button pressed, navigating to capsule-stats');
+    router.push('/capsule-stats');
+    navLog('[Profile] router.push to capsule-stats called');
+  }, [router]);
+
+  // Handle delete button press - toggle delete mode
+  const handleDeleteModeToggle = useCallback(() => {
+    const newMode = !deleteMode;
+    setDeleteMode(newMode);
+    if (!newMode) {
+      // Clear selection when exiting delete mode
+      setSelectedCapsules(new Set());
+    }
+  }, [deleteMode]);
+
+  // Handle capsule selection toggle
+  const handleToggleSelect = useCallback((capsuleId: number) => {
+    setSelectedCapsules(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(capsuleId)) {
+        newSet.delete(capsuleId);
+      } else {
+        newSet.add(capsuleId);
+      }
+      return newSet;
+    });
+  }, []);
+
+  // Handle confirm delete
+  const handleConfirmDelete = useCallback(async () => {
+    if (selectedCapsules.size === 0) {
+      Alert.alert('提示', '请至少选择一个胶囊');
+      return;
+    }
+
+    Alert.alert(
+      '确认删除',
+      `确定要删除 ${selectedCapsules.size} 个胶囊吗？此操作不可恢复。`,
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '删除',
+          style: 'destructive',
+          onPress: async () => {
+            setIsDeleting(true);
+            try {
+              // Delete all selected capsules
+              const deletePromises = Array.from(selectedCapsules).map(id =>
+                deleteCapsule(id).catch(err => {
+                  console.error(`Failed to delete capsule ${id}:`, err);
+                  return id; // Return failed ID for tracking
+                })
+              );
+
+              const results = await Promise.all(deletePromises);
+              const failedIds = results.filter(id => typeof id === 'number');
+
+              if (failedIds.length > 0) {
+                Alert.alert('部分删除失败', `${failedIds.length} 个胶囊删除失败`);
+              } else {
+                Alert.alert('删除成功', `已删除 ${selectedCapsules.size} 个胶囊`);
+              }
+
+              // Refresh capsule list
+              await fetchCapsules();
+
+              // Exit delete mode and clear selection
+              setDeleteMode(false);
+              setSelectedCapsules(new Set());
+            } catch (error) {
+              console.error('Delete error:', error);
+              Alert.alert('删除失败', '删除过程中出现错误，请稍后重试');
+            } finally {
+              setIsDeleting(false);
+            }
+          },
+        },
+      ]
+    );
+  }, [selectedCapsules, fetchCapsules]);
 
   // Set header right buttons
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
         <View style={styles.headerButtons}>
-          <TouchableOpacity style={styles.headerButton}>
-            <MaterialIcons name="add" size={24} color={isDarkMode ? '#fff' : '#000'} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerButton}>
-            <MaterialIcons name="delete" size={24} color={isDarkMode ? '#fff' : '#000'} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerButton}>
-            <MaterialIcons name="analytics" size={24} color={isDarkMode ? '#fff' : '#000'} />
-          </TouchableOpacity>
+          {!deleteMode ? (
+            <>
+              <TouchableOpacity style={styles.headerButton} onPress={handleCreateCapsule}>
+                <MaterialIcons name="add" size={24} color={isDarkMode ? '#fff' : '#000'} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.headerButton} onPress={handleDeleteModeToggle}>
+                <MaterialIcons name="delete" size={24} color={isDarkMode ? '#fff' : '#000'} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.headerButton} onPress={handleStats}>
+                <MaterialIcons name="analytics" size={24} color={isDarkMode ? '#fff' : '#000'} />
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={[styles.headerButton, styles.cancelButton]}
+                onPress={handleDeleteModeToggle}
+              >
+                <MaterialIcons name="close" size={24} color="#ff5252" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.headerButton,
+                  styles.deleteConfirmButton,
+                  selectedCapsules.size === 0 && styles.deleteConfirmButtonDisabled,
+                ]}
+                onPress={handleConfirmDelete}
+                disabled={selectedCapsules.size === 0 || isDeleting}
+              >
+                <MaterialIcons
+                  name="check"
+                  size={24}
+                  color={selectedCapsules.size > 0 ? '#fff' : '#ccc'}
+                />
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       ),
     });
-  }, [navigation, isDarkMode]);
+  }, [
+    navigation,
+    isDarkMode,
+    handleCreateCapsule,
+    handleStats,
+    deleteMode,
+    handleDeleteModeToggle,
+    handleConfirmDelete,
+    selectedCapsules.size,
+    isDeleting,
+  ]);
 
   const fetchCapsules = useCallback(async () => {
     setIsLoading(true);
@@ -78,13 +247,20 @@ export default function ProfileScreen() {
     }
   }, [sortBy, statusFilter, visibilityFilter, unlockTypeFilter, searchQuery]);
 
-  // Fetch capsules when any filter changes
+  // Fetch capsules when any filter changes, but only if user is logged in
   useEffect(() => {
-    fetchCapsules();
-  }, [fetchCapsules]);
+    if (user) {
+      fetchCapsules();
+    } else {
+      setCapsules([]);
+    }
+  }, [fetchCapsules, user]);
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+      {/* User Profile Card */}
+      <UserProfileCard user={user} />
+
       {/* Filters Toggle Button */}
       <View style={styles.filterToggleContainer}>
         <TouchableOpacity
@@ -267,6 +443,13 @@ export default function ProfileScreen() {
             console.log('Capsule pressed:', capsule.id);
             // Navigate to capsule detail (Phase 7 scope)
           }}
+          onDetailPress={(capsuleId) => {
+            navLog('[Profile] Navigate to capsule detail:', capsuleId);
+            router.push({ pathname: '/capsule/[id]', params: { id: String(capsuleId) } });
+          }}
+          deleteMode={deleteMode}
+          selectedCapsules={selectedCapsules}
+          onToggleSelect={handleToggleSelect}
         />
       )}
 
@@ -276,7 +459,7 @@ export default function ProfileScreen() {
           <Button
             mode="contained"
             icon="shield"
-            onPress={() => router.push('/(admin)/index')}
+            onPress={() => Alert.alert('Info', 'Admin feature coming soon!')}
             style={styles.adminButton}
           >
             管理入口
@@ -289,6 +472,7 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f5f5' },
+  contentContainer: { paddingBottom: 80 }, // Extra padding for admin button
   filterToggleContainer: {
     backgroundColor: '#fff',
     borderBottomWidth: 1,
@@ -404,5 +588,16 @@ const styles = StyleSheet.create({
   },
   headerButton: {
     padding: 4,
+  },
+  cancelButton: {
+    backgroundColor: '#f5f5f5',
+    borderRadius: 4,
+  },
+  deleteConfirmButton: {
+    backgroundColor: '#2f95dc',
+    borderRadius: 4,
+  },
+  deleteConfirmButtonDisabled: {
+    backgroundColor: '#ccc',
   },
 });

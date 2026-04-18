@@ -129,38 +129,135 @@ class TestPhase02Auth:
         assert resp.json()["code"] == "LOGGED_OUT"
 
     async def test_02_04_password_reset(self, client: AsyncClient, auth_client: AsyncClient):
-        """TC-02-04: 密码重置"""
-        # 获取用户ID和邮箱
+        """TC-02-04: 密码重置（验证码方式）"""
+        from app.database import engine
+        from sqlalchemy.ext.asyncio import AsyncSession
+
+        # 测试邮箱重置流程
+        # 获取用户的邮箱
         resp = await auth_client.get("/api/v1/users/me")
         user_data = resp.json()
-        email = user_data["email"]
-        user_id = user_data["id"]
+        email = user_data.get("email")
+        old_password = "Test1234"  # 假设初始密码
 
-        # 请求重置
-        resp = await client.post("/api/v1/auth/password-reset/request", json={"email": email})
+        # 跳过如果没有邮箱的情况（手机号注册用户）
+        if not email:
+            # 创建一个邮箱用户用于测试
+            # 先请求验证码
+            await client.post("/api/v1/auth/email-code", json={"email": "resetuser@test.com"})
+
+            # 创建新client避免验证码冲突
+            from httpx import ASGITransport, AsyncClient
+            from app.main import app
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as new_client:
+                register_data = {
+                    "email": "resetuser@test.com",
+                    "password": old_password,
+                    "display_name": "重置测试用户",
+                    "verification_code": "1234"  # MockEmailService固定返回这个验证码
+                }
+                resp = await new_client.post("/api/v1/auth/register/email", json=register_data)
+                assert resp.status_code == 200
+                email = "resetuser@test.com"
+
+        # 步骤1：请求密码重置验证码
+        resp = await client.post("/api/v1/auth/password-reset-code", json={"email": email})
         assert resp.status_code == 200
-        assert resp.json()["code"] == "RESET_EMAIL_SENT"
+        assert resp.json()["code"] == "RESET_CODE_SENT"
 
-        # 创建重置token（使用auth service）
-        from app.services.auth import create_password_reset_token
-        token = create_password_reset_token(user_id)
-
-        # 确认重置
+        # 步骤2：使用验证码重置密码
+        new_password = "NewPass567"
         reset_data = {
-            "token": token,
-            "new_password": "NewPass567"
+            "email": email,
+            "code": "1234",  # MockEmailService固定返回这个验证码
+            "new_password": new_password
         }
-        resp = await client.post("/api/v1/auth/password-reset/confirm", json=reset_data)
+        resp = await client.post("/api/v1/auth/password-reset", json=reset_data)
         assert resp.status_code == 200
+        assert resp.json()["code"] == "PASSWORD_RESET"
 
-        # 使用新密码登录
+        # 步骤3：使用新密码登录验证
         login_data = {
             "email": email,
-            "password": "NewPass567"
+            "password": new_password
         }
         resp = await client.post("/api/v1/auth/login", json=login_data)
         assert resp.status_code == 200
         assert "access_token" in resp.json()
+
+        # 步骤4：验证旧密码无法登录
+        login_data_old = {
+            "email": email,
+            "password": old_password
+        }
+        resp = await client.post("/api/v1/auth/login", json=login_data_old)
+        assert resp.status_code == 401
+
+        # 测试手机号重置流程
+        # 创建一个手机号用户用于测试
+        from app.services.sms import get_sms_service
+
+        phone = "13900990000"
+        phone_password = "PhonePass789"
+        new_phone_password = "NewPhonePass123"
+
+        # 注册手机号用户
+        resp = await client.post("/api/v1/auth/sms-code", json={"phone": phone})
+        assert resp.status_code == 200
+
+        register_data = {
+            "phone": phone,
+            "verification_code": "123456",
+            "password": phone_password
+        }
+        resp = await client.post("/api/v1/auth/register/phone", json=register_data)
+        assert resp.status_code == 200
+
+        # 步骤1：请求密码重置验证码
+        resp = await client.post("/api/v1/auth/password-reset-code", json={"phone": phone})
+        assert resp.status_code == 200
+        assert resp.json()["code"] == "RESET_CODE_SENT"
+
+        # 步骤2：使用验证码重置密码
+        reset_data = {
+            "phone": phone,
+            "code": "1234",  # MockSMSService固定返回这个验证码
+            "new_password": new_phone_password
+        }
+        resp = await client.post("/api/v1/auth/password-reset", json=reset_data)
+        assert resp.status_code == 200
+        assert resp.json()["code"] == "PASSWORD_RESET"
+
+        # 步骤3：使用新密码登录验证
+        login_data = {
+            "phone": phone,
+            "password": new_phone_password
+        }
+        resp = await client.post("/api/v1/auth/login", json=login_data)
+        assert resp.status_code == 200
+        assert "access_token" in resp.json()
+
+        # 测试错误场景：不存在的用户
+        resp = await client.post("/api/v1/auth/password-reset-code", json={"email": "nonexistent@test.com"})
+        assert resp.status_code == 404
+        assert "ACCOUNT_NOT_FOUND" in resp.json()["detail"]["code"]
+
+        # 测试错误场景：无效验证码
+        resp = await client.post("/api/v1/auth/password-reset", json={
+            "email": email,
+            "code": "9999",
+            "new_password": "WeakPass"
+        })
+        assert resp.status_code == 400
+
+        # 测试错误场景：弱密码
+        resp = await client.post("/api/v1/auth/password-reset", json={
+            "email": email,
+            "code": "1234",
+            "new_password": "weak"
+        })
+        assert resp.status_code == 422
 
     async def test_02_05_user_profile_management(self, auth_client: AsyncClient):
         """TC-02-05: 用户资料管理"""

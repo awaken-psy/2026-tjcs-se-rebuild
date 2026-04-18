@@ -113,7 +113,17 @@ async def second_auth_client() -> AsyncGenerator[AsyncClient, None]:
 @pytest.fixture
 async def admin_client(client: AsyncClient, test_user_data: dict) -> AsyncClient:
     """Register a user, escalate to admin role, and return client with auth cookies."""
-    response = await client.post("/api/v1/auth/register/email", json=test_user_data)
+    # First request email verification code
+    await client.post("/api/v1/auth/email-code", json={"email": test_user_data["email"]})
+
+    # Then register with verification code
+    register_data = {
+        "email": test_user_data["email"],
+        "verification_code": "1234",  # MockEmailService returns this
+        "password": test_user_data["password"],
+        "display_name": test_user_data["display_name"]
+    }
+    response = await client.post("/api/v1/auth/register/email", json=register_data)
     user_data = response.json()
 
     # Get user from DB and escalate to admin

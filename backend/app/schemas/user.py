@@ -11,7 +11,7 @@ class UserResponse(BaseModel):
     """Schema for user response after registration/login."""
 
     id: int
-    email: str
+    email: str | None = None
     phone: str | None = None
     display_name: str | None = None
     avatar_url: str | None = None
@@ -26,7 +26,7 @@ class UserPrivate(BaseModel):
     """Schema for private user profile (own view)."""
 
     id: int
-    email: str
+    email: str | None = None
     phone: str | None = None
     display_name: str | None = None
     avatar_url: str | None = None

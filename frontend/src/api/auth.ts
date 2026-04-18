@@ -34,9 +34,15 @@ export async function loginWithEmail(email: string, password: string): Promise<U
   };
 }
 
-export async function registerWithEmail(email: string, password: string, display_name: string): Promise<User> {
+export async function registerWithEmail(
+  email: string,
+  code: string,
+  password: string,
+  display_name: string
+): Promise<User> {
   const response = await api.post<AuthResponse>('/auth/register/email', {
     email,
+    verification_code: code,
     password,
     display_name,
   });
@@ -83,6 +89,10 @@ export async function registerWithPhone(
 
 export async function requestSmsCode(phone: string): Promise<void> {
   await api.post('/auth/sms-code', { phone });
+}
+
+export async function requestEmailCode(email: string): Promise<void> {
+  await api.post('/auth/email-code', { email });
 }
 
 export async function loginWithPhoneAndPassword(
@@ -135,5 +145,47 @@ export async function logout(): Promise<void> {
     // Always clear local tokens
     await SecureStore.deleteItemAsync('access_token');
     await SecureStore.deleteItemAsync('refresh_token');
+  }
+}
+
+export async function requestPasswordResetCode(
+  emailOrPhone: string
+): Promise<void> {
+  // 判断是邮箱还是手机号
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailOrPhone);
+  const isPhone = /^1[3-9]\d{9}$/.test(emailOrPhone);
+
+  if (isEmail) {
+    await api.post('/auth/password-reset-code', { email: emailOrPhone });
+  } else if (isPhone) {
+    await api.post('/auth/password-reset-code', { phone: emailOrPhone });
+  } else {
+    throw new Error('请输入有效的邮箱或手机号');
+  }
+}
+
+export async function resetPassword(
+  emailOrPhone: string,
+  code: string,
+  newPassword: string
+): Promise<void> {
+  // 判断是邮箱还是手机号
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailOrPhone);
+  const isPhone = /^1[3-9]\d{9}$/.test(emailOrPhone);
+
+  if (isEmail) {
+    await api.post('/auth/password-reset', {
+      email: emailOrPhone,
+      code,
+      new_password: newPassword
+    });
+  } else if (isPhone) {
+    await api.post('/auth/password-reset', {
+      phone: emailOrPhone,
+      code,
+      new_password: newPassword
+    });
+  } else {
+    throw new Error('请输入有效的邮箱或手机号');
   }
 }

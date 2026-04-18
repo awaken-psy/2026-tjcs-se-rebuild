@@ -294,33 +294,84 @@
 
 ### TC-02-04: 密码重置
 
-**API:** POST `/api/v1/auth/password-reset/request`, POST `/api/v1/auth/password-reset/confirm`
+**API:** POST `/api/v1/auth/password-reset-code`, POST `/api/v1/auth/password-reset`, POST `/api/v1/auth/login`
 
 **测试步骤:**
-1. **请求重置:**
+
+**邮箱重置流程：**
+1. **请求重置验证码:**
    ```json
    {
      "email": "user1@test.com"
    }
    ```
-   - 记录开发环境打印的重置token
+   - 记录开发环境打印的验证码
 
 2. **确认重置:**
    ```json
    {
-     "token": "...",
+     "email": "user1@test.com",
+     "code": "1234",
      "new_password": "NewPass567"
    }
    ```
 
+3. **使用新密码登录验证:**
+   ```json
+   {
+     "email": "user1@test.com",
+     "password": "NewPass567"
+   }
+   ```
+
+**手机号重置流程：**
+1. **请求重置验证码:**
+   ```json
+   {
+     "phone": "13900139000"
+   }
+   ```
+
+2. **确认重置:**
+   ```json
+   {
+     "phone": "13900139000",
+     "code": "1234",
+     "new_password": "NewPass789"
+   }
+   ```
+
+3. **使用新密码登录验证:**
+   ```json
+   {
+     "phone": "13900139000",
+     "password": "NewPass789"
+   }
+   ```
+
+**错误场景测试：**
+1. 不存在的邮箱请求重置 → 返回 404 "Account not found"
+2. 不存在的手机号请求重置 → 返回 404 "Account not found"
+3. 无效验证码重置 → 返回 400 "Invalid or expired verification code"
+4. 弱密码重置 → 返回 422 "Password must be at least 8 characters with both letters and digits"
+
 **预期结果:**
-- 重置请求成功
+- 重置验证码发送成功
+- 邮箱和手机号重置都成功
 - 使用新密码可以登录
+- 旧密码无法登录
+- 错误提示正确
 
 **通过标准:**
-- [ ] 重置请求发送成功
-- [ ] 新密码登录成功
-- [ ] 旧密码无法登录
+- [x] 邮箱重置验证码发送成功
+- [x] 手机号重置验证码发送成功
+- [x] 邮箱重置密码成功
+- [x] 手机号重置密码成功
+- [x] 新密码登录成功
+- [x] 旧密码无法登录
+- [x] 不存在的用户返回 404
+- [x] 无效验证码返回 400
+- [x] 弱密码返回 422
 
 ---
 
@@ -1531,15 +1582,16 @@ GET /api/v1/map/capsules?sw_lat=39.98&sw_lng=116.39&ne_lat=39.99&ne_lng=116.40&z
 
 ### API端点总览
 
-#### 认证 (auth) - 8个端点
+#### 认证 (auth) - 9个端点
 1. POST `/api/v1/auth/register/email` - 邮箱注册
 2. POST `/api/v1/auth/register/phone` - 手机注册
-3. POST `/api/v1/auth/sms-code` - 请求验证码
-4. POST `/api/v1/auth/login` - 登录
-5. POST `/api/v1/auth/refresh` - 刷新token
-6. POST `/api/v1/auth/logout` - 登出
-7. POST `/api/v1/auth/password-reset/request` - 请求重置密码
-8. POST `/api/v1/auth/password-reset/confirm` - 确认重置密码
+3. POST `/api/v1/auth/sms-code` - 请求短信验证码
+4. POST `/api/v1/auth/email-code` - 请求邮箱验证码
+5. POST `/api/v1/auth/login` - 登录（支持邮箱/手机+密码，手机+验证码）
+6. POST `/api/v1/auth/refresh` - 刷新token
+7. POST `/api/v1/auth/logout` - 登出
+8. POST `/api/v1/auth/password-reset-code` - 请求密码重置验证码（邮箱/手机）
+9. POST `/api/v1/auth/password-reset` - 密码重置（验证码方式）
 
 #### 用户 (users) - 8个端点
 1. GET `/api/v1/users/search` - 搜索用户
@@ -1612,7 +1664,7 @@ GET /api/v1/map/capsules?sw_lat=39.98&sw_lng=116.39&ne_lat=39.99&ne_lng=116.40&z
 6. POST `/api/v1/admin/users/{user_id}/ban` - 封禁用户
 7. POST `/api/v1/admin/users/{user_id}/unban` - 解封用户
 
-**总计: 57个API端点**
+**总计: 58个API端点**
 
 ### 已知问题
 
@@ -1629,9 +1681,9 @@ GET /api/v1/map/capsules?sw_lat=39.98&sw_lng=116.39&ne_lat=39.99&ne_lng=116.40&z
 
 ---
 
-**文档版本:** v1.0
+**文档版本:** v1.1
 **创建日期:** 2026-04-17
-**最后更新:** 2026-04-17
-**后端 API 端点总数:** 57个
+**最后更新:** 2026-04-18
+**后端 API 端点总数:** 58个
 **后端测试用例总数:** 59个
 **后端测试状态:** ✅ 已完成 (59/59 通过)

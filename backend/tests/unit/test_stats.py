@@ -64,10 +64,11 @@ def test_capsule_view_tablename():
 
 
 def test_capsule_stats_schema():
-    """CapsuleStats schema includes views_count, likes_count, unlocks_count."""
+    """CapsuleStats schema includes capsule_id, title, views_count, likes_count, unlocks_count."""
     from app.schemas.stats import CapsuleStats
-    stats = CapsuleStats(capsule_id=1, views_count=5, likes_count=3, unlocks_count=2)
+    stats = CapsuleStats(capsule_id=1, title="Test", views_count=5, likes_count=3, unlocks_count=2)
     assert stats.capsule_id == 1
+    assert stats.title == "Test"
     assert stats.views_count == 5
     assert stats.likes_count == 3
     assert stats.unlocks_count == 2
@@ -75,13 +76,14 @@ def test_capsule_stats_schema():
 
 
 def test_capsule_stats_response_schema():
-    """CapsuleStatsResponse includes capsule_id, title, stats."""
+    """CapsuleStatsResponse includes items and total_capsules."""
     from app.schemas.stats import CapsuleStats, CapsuleStatsResponse
-    stats = CapsuleStats(capsule_id=1)
-    resp = CapsuleStatsResponse(capsule_id=1, title="Test", stats=stats)
-    assert resp.capsule_id == 1
-    assert resp.title == "Test"
-    assert resp.stats.views_count == 0
+    stats = CapsuleStats(capsule_id=1, title="Test")
+    resp = CapsuleStatsResponse(items=[stats], total_capsules=1)
+    assert resp.total_capsules == 1
+    assert len(resp.items) == 1
+    assert resp.items[0].capsule_id == 1
+    assert resp.items[0].title == "Test"
 
 
 def test_stats_service_imports():
@@ -89,11 +91,13 @@ def test_stats_service_imports():
     from app.services.stats import (
         record_view,
         get_capsule_stats,
+        get_user_capsules_stats,
         increment_likes,
         increment_unlocks,
     )
     assert callable(record_view)
     assert callable(get_capsule_stats)
+    assert callable(get_user_capsules_stats)
     assert callable(increment_likes)
     assert callable(increment_unlocks)
 
@@ -109,46 +113,43 @@ def test_debounce_window_defined():
 
 
 @pytest.mark.asyncio
-async def test_stats_for_owned_capsule(auth_client: AsyncClient):
-    """Test viewing statistics for owned capsule. Per MNG-03."""
-    create_resp = await auth_client.post(
+async def test_stats_for_owned_capsules(auth_client: AsyncClient):
+    """Test viewing statistics for all owned capsules. Per MNG-03."""
+    # Create multiple capsules
+    await auth_client.post(
         "/api/v1/capsules",
-        json={"title": "Stats Test", "latitude": 0, "longitude": 0},
+        json={"title": "Stats Test 1", "latitude": 0, "longitude": 0},
     )
-    capsule_id = create_resp.json()["id"]
+    await auth_client.post(
+        "/api/v1/capsules",
+        json={"title": "Stats Test 2", "latitude": 0, "longitude": 0},
+    )
 
-    stats_resp = await auth_client.get(f"/api/v1/capsules/{capsule_id}/stats")
+    stats_resp = await auth_client.get("/api/v1/capsules/stats")
     assert stats_resp.status_code == 200
     data = stats_resp.json()
-    assert data["capsule_id"] == capsule_id
-    assert data["stats"]["views_count"] == 0
-    assert data["stats"]["likes_count"] == 0
-    assert data["stats"]["unlocks_count"] == 0
+    assert data["total_capsules"] >= 2
+    assert len(data["items"]) >= 2
+    # Check first capsule stats
+    assert data["items"][0]["views_count"] == 0
+    assert data["items"][0]["likes_count"] == 0
+    assert data["items"][0]["unlocks_count"] == 0
 
 
 @pytest.mark.asyncio
-async def test_stats_not_owner_returns_403(auth_client: AsyncClient, client: AsyncClient):
-    """Test non-owner cannot view statistics."""
-    create_resp = await auth_client.post(
-        "/api/v1/capsules",
-        json={"title": "Test", "latitude": 0, "longitude": 0},
-    )
-    capsule_id = create_resp.json()["id"]
-
-    await client.post(
+async def test_stats_for_empty_user(auth_client: AsyncClient):
+    """Test viewing statistics for user with no capsules."""
+    # Create new user with no capsules
+    await auth_client.post(
         "/api/v1/auth/register/email",
-        json={"email": "other@example.com", "password": "pass123"},
+        json={"email": "newuser@example.com", "password": "pass123"},
     )
 
-    stats_resp = await client.get(f"/api/v1/capsules/{capsule_id}/stats")
-    assert stats_resp.status_code == 403
-
-
-@pytest.mark.asyncio
-async def test_stats_not_found_returns_404(auth_client: AsyncClient):
-    """Test stats for non-existent capsule returns 404."""
-    stats_resp = await auth_client.get("/api/v1/capsules/99999/stats")
-    assert stats_resp.status_code == 404
+    stats_resp = await auth_client.get("/api/v1/capsules/stats")
+    assert stats_resp.status_code == 200
+    data = stats_resp.json()
+    assert data["total_capsules"] == 0
+    assert len(data["items"]) == 0
 
 
 @pytest.mark.asyncio
@@ -199,11 +200,24 @@ async def test_view_count_debounce(auth_client: AsyncClient, client: AsyncClient
     # First view - should increment
     await client.get(f"/api/v1/capsules/{capsule_id}")
 
-    stats_resp = await auth_client.get(f"/api/v1/capsules/{capsule_id}/stats")
-    assert stats_resp.json()["stats"]["views_count"] == 1
+    # Get stats for all capsules and find our capsule
+    stats_resp = await auth_client.get("/api/v1/capsules/stats")
+    stats_data = stats_resp.json()
+    capsule_stats = next(
+        (item for item in stats_data["items"] if item["capsule_id"] == capsule_id),
+        None
+    )
+    assert capsule_stats is not None
+    assert capsule_stats["views_count"] == 1
 
     # Second view within 1 minute - should NOT increment (debounced)
     await client.get(f"/api/v1/capsules/{capsule_id}")
 
-    stats_resp = await auth_client.get(f"/api/v1/capsules/{capsule_id}/stats")
-    assert stats_resp.json()["stats"]["views_count"] == 1  # Still 1, debounced
+    stats_resp = await auth_client.get("/api/v1/capsules/stats")
+    stats_data = stats_resp.json()
+    capsule_stats = next(
+        (item for item in stats_data["items"] if item["capsule_id"] == capsule_id),
+        None
+    )
+    assert capsule_stats is not None
+    assert capsule_stats["views_count"] == 1  # Still 1, debounced

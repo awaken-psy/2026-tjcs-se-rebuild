@@ -8,7 +8,8 @@ from app.database import get_db
 from app.models.user import User, UserRole
 from app.schemas.auth import (
     AuthResponse,
-    PasswordResetConfirm,
+    EmailCodeRequest,
+    PasswordResetCodeRequest,
     PasswordResetRequest,
     SMSCodeRequest,
     TokenPair,
@@ -20,7 +21,6 @@ from app.schemas.user import ErrorResponse, UserResponse
 from app.services.auth import (
     blacklist_token,
     check_account_locked,
-    create_password_reset_token,
     create_token_pair,
     decode_token,
     handle_failed_login,
@@ -30,6 +30,7 @@ from app.services.auth import (
     validate_password_strength,
     verify_password,
 )
+from app.services.email import get_email_service
 from app.services.sms import get_sms_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -39,6 +40,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     "/register/email",
     response_model=AuthResponse,
     responses={
+        400: {"model": ErrorResponse, "description": "Invalid email code"},
         409: {"model": ErrorResponse, "description": "Email already registered"},
         422: {"model": ErrorResponse, "description": "Weak password"},
     },
@@ -49,9 +51,20 @@ async def register_email(
     db: AsyncSession = Depends(get_db),
 ) -> AuthResponse:
     """
-    Register a new user with email and password.
+    Register a new user with email, verification code, and password.
     Per D-01: Email/password registration with verification.
     """
+    # Verify email verification code
+    email_service = get_email_service()
+    if not await email_service.verify_code(body.email, body.verification_code):
+        raise HTTPException(
+            status_code=400,
+            detail=ErrorResponse(
+                detail="Invalid or expired verification code",
+                code="INVALID_EMAIL_CODE",
+            ).model_dump(),
+        )
+
     # Validate password strength per D-03
     if not validate_password_strength(body.password):
         raise HTTPException(
@@ -152,12 +165,10 @@ async def register_phone(
             ).model_dump(),
         )
 
-    # Create user with derived display name, placeholder email, and password hash
+    # Create user with derived display name and password hash
     display_name = body.display_name or f"User****{body.phone[-4:]}"
-    # Generate placeholder email using phone number (unique)
-    placeholder_email = f"phone_{body.phone}@placeholder.internal"
     user = User(
-        email=placeholder_email,
+        email=None,  # Changed from placeholder to None
         phone=body.phone,
         display_name=display_name,
         role=UserRole.user,
@@ -203,6 +214,26 @@ async def request_sms_code(
     await sms_service.send_verification_code(body.phone)
 
     return {"detail": "Verification code sent", "code": "SMS_SENT"}
+
+
+@router.post(
+    "/email-code",
+    responses={
+        200: {"description": "Email verification code sent"},
+    },
+)
+async def request_email_code(
+    body: EmailCodeRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """
+    Request email verification code for registration.
+    Email codes can be requested for any email address.
+    """
+    email_service = get_email_service()
+    await email_service.send_verification_code(body.email)
+
+    return {"detail": "Verification code sent", "code": "EMAIL_CODE_SENT"}
 
 
 @router.post(
@@ -400,7 +431,7 @@ async def refresh_tokens(
             ).model_dump(),
         )
 
-    # Blacklist the old refresh token (D-07: rotation)
+    # Blacklist old refresh token (D-07: rotation)
     if jti:
         blacklist_token(jti)
 
@@ -469,103 +500,113 @@ async def logout(
 
 
 @router.post(
-    "/password-reset/request",
+    "/password-reset-code",
     responses={
-        200: {"description": "Reset email sent"},
+        200: {"description": "Reset code sent"},
+        400: {"model": ErrorResponse, "description": "Invalid format"},
+        404: {"model": ErrorResponse, "description": "Account not found"},
     },
 )
-async def password_reset_request(
+async def password_reset_code(
+    body: PasswordResetCodeRequest,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """
+    Send password reset verification code via email or SMS.
+    Per requirements: Send verification code and verify user exists.
+    """
+    # Find user by email or phone
+    user = None
+    if body.email:
+        result = await db.execute(select(User).where(User.email == body.email))
+        user = result.scalar_one_or_none()
+    elif body.phone:
+        result = await db.execute(select(User).where(User.phone == body.phone))
+        user = result.scalar_one_or_none()
+
+    # Return 404 if user not found (per requirement #4)
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail=ErrorResponse(
+                detail="Account not found",
+                code="ACCOUNT_NOT_FOUND"
+            ).model_dump()
+        )
+
+    # Send verification code
+    if body.email:
+        email_service = get_email_service()
+        await email_service.send_verification_code(body.email)
+    else:
+        sms_service = get_sms_service()
+        await sms_service.send_verification_code(body.phone)
+
+    return {"detail": "Verification code sent", "code": "RESET_CODE_SENT"}
+
+
+@router.post(
+    "/password-reset",
+    responses={
+        200: {"description": "Password reset successfully"},
+        400: {"model": ErrorResponse, "description": "Invalid code"},
+        404: {"model": ErrorResponse, "description": "Account not found"},
+        422: {"model": ErrorResponse, "description": "Weak password"},
+    },
+)
+async def password_reset(
     body: PasswordResetRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     """
-    Request password reset via email.
-    Per D-11: Send reset link with 5-minute JWT token.
+    Reset password with verification code.
+    Per requirements: Verify code and update password.
     """
-    # Query user by email
-    result = await db.execute(select(User).where(User.email == body.email))
-    user = result.scalar_one_or_none()
+    # Find user by email or phone
+    user = None
+    if body.email:
+        result = await db.execute(select(User).where(User.email == body.email))
+        user = result.scalar_one_or_none()
 
-    # Always return same response regardless of whether email exists
-    # This prevents user enumeration (security)
-    if user:
-        # Create password reset token
-        reset_token = create_password_reset_token(user.id)
-        # TODO: Send actual email with reset link containing token in production
-        # For development, we just log it
-        print(f"[DEV] Password reset token for {body.email}: {reset_token}")
+        # Verify email code
+        if not await get_email_service().verify_code(body.email, body.code):
+            raise HTTPException(
+                status_code=400,
+                detail=ErrorResponse(
+                    detail="Invalid or expired verification code",
+                    code="INVALID_CODE"
+                ).model_dump()
+            )
+    elif body.phone:
+        result = await db.execute(select(User).where(User.phone == body.phone))
+        user = result.scalar_one_or_none()
 
-    return {
-        "detail": "If the email is registered, a reset link will be sent",
-        "code": "RESET_EMAIL_SENT",
-    }
+        # Verify SMS code
+        if not await get_sms_service().verify_code(body.phone, body.code):
+            raise HTTPException(
+                status_code=400,
+                detail=ErrorResponse(
+                    detail="Invalid or expired verification code",
+                    code="INVALID_CODE"
+                ).model_dump()
+            )
 
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail=ErrorResponse(
+                detail="Account not found",
+                code="ACCOUNT_NOT_FOUND"
+            ).model_dump(),
+        )
 
-@router.post(
-    "/password-reset/confirm",
-    responses={
-        200: {"description": "Password reset successfully"},
-        400: {"model": ErrorResponse, "description": "Invalid or expired token"},
-        422: {"model": ErrorResponse, "description": "Weak password"},
-    },
-)
-async def password_reset_confirm(
-    body: PasswordResetConfirm,
-    db: AsyncSession = Depends(get_db),
-) -> dict:
-    """
-    Confirm password reset with token and new password.
-    Per D-11: Token valid for 5 minutes.
-    """
-    # Validate password strength per D-03
+    # Validate password strength
     if not validate_password_strength(body.new_password):
         raise HTTPException(
             status_code=422,
             detail=ErrorResponse(
                 detail="Password must be at least 8 characters with both letters and digits",
-                code="WEAK_PASSWORD",
-            ).model_dump(),
-        )
-
-    # Decode and validate token
-    payload = decode_token(body.token)
-    if not payload:
-        raise HTTPException(
-            status_code=400,
-            detail=ErrorResponse(
-                detail="Invalid or expired reset token",
-                code="INVALID_RESET_TOKEN",
-            ).model_dump(),
-        )
-
-    # Verify token type
-    if payload.get("type") != "password_reset":
-        raise HTTPException(
-            status_code=400,
-            detail=ErrorResponse(
-                detail="Invalid token type",
-                code="INVALID_RESET_TOKEN",
-            ).model_dump(),
-        )
-
-    # Get user
-    user_id = payload.get("sub")
-    if not user_id:
-        raise HTTPException(
-            status_code=400,
-            detail=ErrorResponse(
-                detail="Invalid token payload",
-                code="INVALID_RESET_TOKEN",
-            ).model_dump(),
-        )
-
-    user = await db.get(User, int(user_id))
-    if not user:
-        raise HTTPException(
-            status_code=400,
-            detail=ErrorResponse(
-                detail="User not found",
-                code="INVALID_RESET_TOKEN",
+                code="WEAK_PASSWORD"
             ).model_dump(),
         )
 

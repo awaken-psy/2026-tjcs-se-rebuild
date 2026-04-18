@@ -9,6 +9,7 @@ class CapsuleStats(BaseModel):
     """Statistics for a single capsule."""
 
     capsule_id: int
+    title: str
     views_count: int = 0
     likes_count: int = 0
     unlocks_count: int = 0
@@ -16,8 +17,7 @@ class CapsuleStats(BaseModel):
 
 
 class CapsuleStatsResponse(BaseModel):
-    """Statistics response for a user's capsule."""
+    """Statistics response for all of a user's capsules."""
 
-    capsule_id: int
-    title: str
-    stats: CapsuleStats
+    items: list[CapsuleStats]
+    total_capsules: int

@@ -3,7 +3,13 @@
     "allow": [
       "Bash(gh repo:*)",
       "WebFetch(domain:github.com)",
-      "Skill(gsd-help)"
+      "Skill(gsd-help)",
+      "Bash(netstat -ano)",
+      "Bash(findstr \":8081\")",
+      "Bash(findstr \":8082\")",
+      "Bash(taskkill /F /PID 32224)",
+      "Bash(taskkill /F /PID 3112)",
+      "Bash(taskkill:*)"
     ]
   }
 }

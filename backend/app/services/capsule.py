@@ -61,22 +61,52 @@ async def get_capsules_by_user(
     db: AsyncSession,
     user_id: int,
     status: CapsuleStatus | None = None,
+    visibility: Visibility | None = None,
+    unlock_type: UnlockType | None = None,
+    search: str | None = None,
     include_deleted: bool = False,
     offset: int = 0,
     limit: int = 20,
     sort_by: str = "created_at",
 ) -> tuple[list[Capsule], int]:
     """
-    List capsules for a specific user with database-level pagination and sorting.
+    List capsules for a specific user with filtering, search, and pagination.
 
-    Per D-02: Filter by status for draft/published separation.
-    Per D-19, D-20: Sort by created_at (default) or unlock_at.
+    Filters:
+    - status: Filter by capsule status
+    - visibility: Filter by visibility level
+    - unlock_type: Filter by unlock type
+    - search: Search in title, content, and tags (case-insensitive)
+
+    Sorting:
+    - sort_by: Sort by created_at (default) or unlock_at
+
     Returns (capsules, total_count).
     """
+    from sqlalchemy import or_
+
     query = select(Capsule).where(Capsule.creator_id == user_id)
 
+    # Apply filters
     if status is not None:
         query = query.where(Capsule.status == status)
+
+    if visibility is not None:
+        query = query.where(Capsule.visibility == visibility)
+
+    if unlock_type is not None:
+        query = query.where(Capsule.unlock_type == unlock_type)
+
+    if search:
+        # Search in title, content, and tags fields (case-insensitive)
+        search_pattern = f"%{search}%"
+        query = query.where(
+            or_(
+                Capsule.title.ilike(search_pattern),
+                Capsule.content.ilike(search_pattern),
+                Capsule.tags.ilike(search_pattern),
+            )
+        )
 
     if not include_deleted:
         query = query.where(Capsule.is_deleted == False)
@@ -86,7 +116,7 @@ async def get_capsules_by_user(
     total_result = await db.execute(count_query)
     total = total_result.scalar_one()
 
-    # Dynamic sorting per D-19, D-20
+    # Dynamic sorting
     sort_column = (
         Capsule.unlock_at if sort_by == "unlock_at"
         else Capsule.created_at

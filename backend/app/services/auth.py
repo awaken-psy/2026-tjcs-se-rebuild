@@ -132,30 +132,6 @@ def decode_token(token: str) -> dict | None:
         return None
 
 
-def create_password_reset_token(user_id: int) -> str:
-    """
-    Create a password reset token.
-    Per D-11: Valid for 5 minutes.
-    """
-    now = datetime.now(UTC)
-    expire = now + timedelta(minutes=5)  # D-11: 5 minutes
-    jti = str(uuid4())
-
-    payload = {
-        "sub": str(user_id),
-        "exp": expire,
-        "iat": now,
-        "jti": jti,
-        "type": "password_reset",
-    }
-
-    return jwt.encode(
-        payload,
-        settings.JWT_SECRET_KEY,
-        algorithm=settings.JWT_ALGORITHM,
-    )
-
-
 async def check_account_locked(user) -> bool:
     """
     Check if account is locked due to failed login attempts.

@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps.auth import get_current_user
 from app.database import get_db
 from app.models.bookmark import Bookmark
-from app.models.capsule import Capsule, CapsuleStatus, Visibility
+from app.models.capsule import Capsule, CapsuleStatus, UnlockType, Visibility
 from app.models.friendship import Friendship, FriendshipStatus
 from app.models.user import User
 from app.schemas.capsule import (
@@ -30,6 +30,7 @@ from app.services.capsule import (
 )
 from app.services.stats import (
     get_capsule_stats,
+    get_user_capsules_stats,
     increment_likes,
     record_view,
 )
@@ -62,26 +63,121 @@ async def create_capsule_endpoint(
     responses={401: {"model": ErrorResponse}},
 )
 async def list_capsules_endpoint(
-    status: CapsuleStatus | None = None,
+    status: CapsuleStatus | None = Query(None, description="Filter by capsule status"),
+    visibility: Visibility | None = Query(None, description="Filter by capsule visibility"),
+    unlock_type: UnlockType | None = Query(None, description="Filter by unlock type"),
+    search: str | None = Query(None, description="Search in title, content, and tags"),
     sort_by: str = Query("created_at", description="Sort field: created_at or unlock_at"),
     page: int = Query(1, ge=1, le=100, description="Page number"),
     page_size: int = Query(20, ge=1, le=100, description="Items per page"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> CapsuleListResponse:
-    """List user's capsules. Per D-02: filter by status. Per D-19, D-20: sortable by creation or unlock date."""
+    """List user's capsules with filtering and search support.
+
+    Filters:
+    - status: Filter by capsule status (draft, pending, published, unlocked)
+    - visibility: Filter by visibility (private, friends, public)
+    - unlock_type: Filter by unlock type (time, location, none)
+    - search: Search in title, content, and tags fields
+
+    Sorting:
+    - sort_by: Sort by created_at or unlock_at (descending)
+    """
     offset = (page - 1) * page_size
 
-    # Validate sort_by (per D-20)
+    # Validate sort_by
     if sort_by not in ("created_at", "unlock_at"):
         sort_by = "created_at"
 
     capsules, total = await get_capsules_by_user(
-        db, current_user.id, status=status,
-        offset=offset, limit=page_size, sort_by=sort_by,
+        db,
+        current_user.id,
+        status=status,
+        visibility=visibility,
+        unlock_type=unlock_type,
+        search=search,
+        offset=offset,
+        limit=page_size,
+        sort_by=sort_by,
     )
     items = [await _build_response(c, db) for c in capsules]
     return CapsuleListResponse(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get(
+    "/stats",
+    response_model=CapsuleStatsResponse,
+    responses={
+        401: {"model": ErrorResponse},
+    },
+)
+async def get_capsules_stats_endpoint(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleStatsResponse:
+    """Get statistics for all capsules owned by current user."""
+    stats_list, total = await get_user_capsules_stats(db, current_user.id)
+    return CapsuleStatsResponse(
+        items=stats_list,
+        total_capsules=total,
+    )
+
+
+@router.get(
+    "/top-liked",
+    response_model=CapsuleStatsResponse,
+    responses={
+        401: {"model": ErrorResponse},
+    },
+)
+async def get_top_liked_capsules_endpoint(
+    limit: int = Query(3, ge=1, le=10, description="Number of top-liked capsules to return"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> CapsuleStatsResponse:
+    """Get top-liked capsules owned by current user, sorted by likes_count descending."""
+    from sqlalchemy import desc
+
+    # Query user's capsules (excluding deleted), ordered by likes_count descending
+    result = await db.execute(
+        select(Capsule)
+        .where(
+            Capsule.creator_id == current_user.id,
+            Capsule.is_deleted == False
+        )
+        .order_by(desc(Capsule.likes_count))
+        .limit(limit)
+    )
+    capsules = result.scalars().all()
+
+    # Build stats list for the top-liked capsules
+    stats_list = []
+    for capsule in capsules:
+        # Get last viewed_at for this capsule
+        view_result = await db.execute(
+            select(CapsuleView.viewed_at)
+            .where(CapsuleView.capsule_id == capsule.id)
+            .order_by(CapsuleView.viewed_at.desc())
+            .limit(1)
+        )
+        last_viewed = view_result.scalar_one_or_none()
+
+        stats_list.append(
+            CapsuleStats(
+                capsule_id=capsule.id,
+                title=capsule.title,
+                views_count=capsule.views_count,
+                likes_count=capsule.likes_count,
+                unlocks_count=capsule.unlocks_count,
+                last_viewed_at=last_viewed,
+            )
+        )
+
+    return CapsuleStatsResponse(
+        items=stats_list,
+        total_capsules=len(stats_list),
+    )
 
 
 @router.get(
@@ -321,52 +417,8 @@ async def delete_capsule_endpoint(
     return {"detail": "Capsule deleted", "code": "CAPSULE_DELETED"}
 
 
-@router.get(
-    "/{capsule_id}/stats",
-    response_model=CapsuleStatsResponse,
-    responses={
-        401: {"model": ErrorResponse},
-        403: {"model": ErrorResponse},
-        404: {"model": ErrorResponse},
-    },
-)
-async def get_capsule_stats_endpoint(
-    capsule_id: int,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> CapsuleStatsResponse:
-    """Get statistics for a capsule. Only owner can view. Per MNG-03."""
-    capsule = await get_capsule_by_id(db, capsule_id)
-    if not capsule:
-        raise HTTPException(
-            status_code=404,
-            detail=ErrorResponse(
-                detail="Capsule not found",
-                code="CAPSULE_NOT_FOUND",
-            ).model_dump(),
-        )
-
-    # Verify ownership
-    if not await verify_ownership(capsule, current_user.id):
-        raise HTTPException(
-            status_code=403,
-            detail=ErrorResponse(
-                detail="Not authorized to view statistics",
-                code="NOT_OWNER",
-            ).model_dump(),
-        )
-
-    stats = await get_capsule_stats(db, capsule_id)
-    return CapsuleStatsResponse(
-        capsule_id=capsule_id,
-        title=capsule.title,
-        stats=stats,
-    )
-
-
 @router.post(
     "/{capsule_id}/like",
-    response_model=CapsuleStatsResponse,
     responses={
         401: {"model": ErrorResponse},
         404: {"model": ErrorResponse},
@@ -376,7 +428,7 @@ async def like_capsule_endpoint(
     capsule_id: int,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> CapsuleStatsResponse:
+) -> dict:
     """Increment capsule like count. Per D-21: immediate update.
 
     Note: Duplicate check and unlike functionality deferred to Phase 7 (SOCL-01).
@@ -393,11 +445,16 @@ async def like_capsule_endpoint(
 
     await increment_likes(db, capsule_id)
     stats = await get_capsule_stats(db, capsule_id)
-    return CapsuleStatsResponse(
-        capsule_id=capsule_id,
-        title=capsule.title,
-        stats=stats,
-    )
+    return {
+        "capsule_id": capsule_id,
+        "title": capsule.title,
+        "stats": {
+            "views_count": stats.views_count,
+            "likes_count": stats.likes_count,
+            "unlocks_count": stats.unlocks_count,
+            "last_viewed_at": stats.last_viewed_at.isoformat() if stats.last_viewed_at else None,
+        },
+    }
 
 
 async def _extract_latitude(db: AsyncSession, capsule_id: int) -> float:

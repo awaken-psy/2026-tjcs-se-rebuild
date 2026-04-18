@@ -22,6 +22,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.timecapsule.app',
+    infoPlist: {
+      NSLocationWhenInUseUsageDescription: 'This app needs access to your location to create capsules at your current position.',
+      NSLocationAlwaysAndWhenInUseUsageDescription: 'This app needs access to your location to create capsules at your current position.',
+    },
   },
   android: {
     adaptiveIcon: {
@@ -31,6 +35,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
     package: 'com.timecapsule.app',
+    permissions: [
+      'ACCESS_FINE_LOCATION',
+      'ACCESS_COARSE_LOCATION',
+    ],
   },
   web: {
     bundler: 'metro',

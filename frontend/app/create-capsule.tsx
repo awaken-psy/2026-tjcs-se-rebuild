@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
-import { useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { useRouter, useRoute } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Button, Chip, HelperText, Snackbar } from 'react-native-paper';
-import { CapsuleVisibility, UnlockType, createCapsule } from '../src/api/capsules';
+import { Capsule, CapsuleVisibility, UnlockType, createCapsule, updateCapsule, getCapsule } from '../src/api/capsules';
 import { wgs84ToGcj02 } from '../src/utils/coords';
 
 interface LocationCoords {
@@ -22,6 +22,9 @@ interface LocationCoords {
 
 export default function CreateCapsuleScreen() {
   const router = useRouter();
+  const route = useRoute();
+  const capsuleId = route.params?.capsuleId ? Number(route.params.capsuleId) : null;
+  const isEditMode = !!capsuleId;
 
   // Default location: Tongji University Jiading Campus (in GCJ-02 format)
   const defaultLocation: LocationCoords = { latitude: 31.2844, longitude: 121.2147 };
@@ -34,6 +37,7 @@ export default function CreateCapsuleScreen() {
   const [loading, setLoading] = useState(false);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [isLoadingCapsule, setIsLoadingCapsule] = useState(false);
 
   // Form state
   const [titleError, setTitleError] = useState('');
@@ -45,6 +49,35 @@ export default function CreateCapsuleScreen() {
   // Tags state
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
+
+  // Load capsule data in edit mode
+  useEffect(() => {
+    if (isEditMode && capsuleId) {
+      loadCapsuleData();
+    }
+  }, [isEditMode, capsuleId]);
+
+  const loadCapsuleData = useCallback(async () => {
+    if (!capsuleId) return;
+
+    setIsLoadingCapsule(true);
+    try {
+      const capsule = await getCapsule(capsuleId);
+
+      setTitle(capsule.title);
+      setContent(capsule.content || '');
+      setLocation({ latitude: capsule.latitude, longitude: capsule.longitude });
+      setUnlockType(capsule.unlock_type);
+      setVisibility(capsule.visibility);
+      setUnlockAt(capsule.unlock_at || '');
+      setTags(capsule.tags || []);
+    } catch (error) {
+      console.error('Failed to load capsule:', error);
+      Alert.alert('错误', '无法加载胶囊数据');
+    } finally {
+      setIsLoadingCapsule(false);
+    }
+  }, [capsuleId]);
 
   // Add tag
   const addTag = useCallback(() => {
@@ -129,28 +162,45 @@ export default function CreateCapsuleScreen() {
     setLoading(true);
 
     try {
-      await createCapsule({
-        title: title.trim(),
-        content: content.trim() || null,
-        latitude: location.latitude,
-        longitude: location.longitude,
-        unlock_type: unlockType,
-        unlock_at: unlockType === 'time' ? unlockAt.trim() : null,
-        geofence_radius: unlockType === 'location' ? parseInt(geofenceRadius, 10) : undefined,
-        tags: tags.length > 0 ? tags : undefined,
-        visibility,
-      });
+      if (isEditMode && capsuleId) {
+        // Update existing capsule
+        await updateCapsule(capsuleId, {
+          title: title.trim(),
+          content: content.trim() || null,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          unlock_type: unlockType,
+          unlock_at: unlockType === 'time' ? unlockAt.trim() : null,
+          geofence_radius: unlockType === 'location' ? parseInt(geofenceRadius, 10) : undefined,
+          tags: tags.length > 0 ? tags : undefined,
+          visibility,
+        });
+        setSnackbarMessage('胶囊更新成功！');
+      } else {
+        // Create new capsule
+        await createCapsule({
+          title: title.trim(),
+          content: content.trim() || null,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          unlock_type: unlockType,
+          unlock_at: unlockType === 'time' ? unlockAt.trim() : null,
+          geofence_radius: unlockType === 'location' ? parseInt(geofenceRadius, 10) : undefined,
+          tags: tags.length > 0 ? tags : undefined,
+          visibility,
+        });
+        setSnackbarMessage('胶囊创建成功！');
+      }
 
-      setSnackbarMessage('Capsule created successfully!');
       setSnackbarVisible(true);
 
       setTimeout(() => {
         router.back();
       }, 1500);
     } catch (error: any) {
-      console.error('Failed to create capsule:', error);
-      const errorMsg = error.response?.data?.detail || error.response?.data?.detail?.detail || 'Failed to create capsule';
-      Alert.alert('Error', errorMsg);
+      console.error('Failed to save capsule:', error);
+      const errorMsg = error.response?.data?.detail || error.response?.data?.detail?.detail || '保存胶囊失败';
+      Alert.alert('错误', errorMsg);
     } finally {
       setLoading(false);
     }
@@ -345,11 +395,11 @@ export default function CreateCapsuleScreen() {
       <Button
         mode="contained"
         onPress={handleSubmit}
-        loading={loading}
-        disabled={loading}
+        loading={loading || isLoadingCapsule}
+        disabled={loading || isLoadingCapsule}
         style={styles.submitButton}
       >
-        Create Capsule
+        {isEditMode ? '更新胶囊' : '创建胶囊'}
       </Button>
 
       {/* Snackbar */}

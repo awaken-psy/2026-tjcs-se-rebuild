@@ -35,7 +35,7 @@ export default function RegisterScreen() {
   const { setUser } = useAuth();
 
   // Refs for countdown management
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<number | null>(null);
   const backgroundTimeRef = useRef<number | null>(null);
 
   // Listen to app state changes to handle background/foreground transitions
@@ -169,9 +169,12 @@ export default function RegisterScreen() {
         });
       }, 1000);
     } catch (err: any) {
-      const detail = err.response?.data?.detail;
+      // Handle backend error structure: {detail: {code: "XXX", detail: "XXX"}}
+      const detail = err.response?.data?.detail?.detail || err.response?.data?.detail;
       if (typeof detail === 'string') {
         setPhoneError(detail);
+      } else if (err.response?.data?.detail?.detail) {
+        setPhoneError(err.response.data.detail.detail);
       } else {
         setPhoneError('发送验证码失败，请稍后重试');
       }
@@ -217,9 +220,12 @@ export default function RegisterScreen() {
         });
       }, 1000);
     } catch (err: any) {
-      const detail = err.response?.data?.detail;
+      // Handle backend error structure: {detail: {code: "XXX", detail: "XXX"}}
+      const detail = err.response?.data?.detail?.detail || err.response?.data?.detail;
       if (typeof detail === 'string') {
         setEmailError(detail);
+      } else if (err.response?.data?.detail?.detail) {
+        setEmailError(err.response.data.detail.detail);
       } else {
         setEmailError('发送验证码失败，请稍后重试');
       }
@@ -300,8 +306,9 @@ export default function RegisterScreen() {
         router.replace('/(tabs)');
       }, 1500);
     } catch (err: any) {
-      const errorCode = err.response?.data?.code;
-      const detail = err.response?.data?.detail;
+      // Handle backend error structure: {detail: {code: "XXX", detail: "XXX"}}
+      const errorCode = err.response?.data?.detail?.code || err.response?.data?.code;
+      const detail = err.response?.data?.detail?.detail || err.response?.data?.detail;
 
       // Handle specific error codes with user-friendly messages
       if (errorCode === 'PHONE_EXISTS') {
@@ -319,6 +326,8 @@ export default function RegisterScreen() {
       } else if (Array.isArray(detail) && detail.length > 0) {
         const errorMsg = detail[0].msg || 'Validation failed';
         setError(errorMsg);
+      } else if (err.response?.data?.detail?.detail) {
+        setError(err.response.data.detail.detail);
       } else {
         setError('注册失败，请稍后重试');
       }
@@ -492,11 +501,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, justifyContent: 'center' },
   title: { textAlign: 'center', marginBottom: 30 },
   segmentedButtons: { marginBottom: 20 },
-  input: { marginBottom: 12 },
+  input: { marginBottom: 0 },
   codeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 0,
   },
   codeInput: { flex: 1, marginRight: 8 },
   codeButton: { minWidth: 110 },

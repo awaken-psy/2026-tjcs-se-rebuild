@@ -29,7 +29,7 @@ def upgrade() -> None:
         'user_unban',
         name='adminactiontype'
     )
-    adminactiontype_enum.create(op.get_bind())
+    adminactiontype_enum.create(op.get_bind(), checkfirst=True)
 
     # Create admin_logs table
     op.create_table(
