@@ -78,6 +78,9 @@ v1.5 Milestone - Testing & Verification
 3. [胶囊删除功能](.planning/todos/pending/2026-04-18-capsule-delete-feature.md) — 添加胶囊删除功能，允许用户删除自己创建的胶囊
    - Area: api
    - Files: backend/app/api/v1/capsules.py, frontend/src/api/capsules.ts
+4. [完成胶囊详情页面](.planning/todos/pending/2026-04-18-complete-capsule-detail-page.md) — 实现胶囊详情页面，调用 API: GET `/api/v1/capsules/{capsule_id}`
+   - Area: ui
+   - Files: frontend/src/api/capsules.ts, backend/app/api/v1/capsules.py
 
 ## Recently Completed
 
