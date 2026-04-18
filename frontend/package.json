@@ -8,7 +8,8 @@
     "android": "expo start --android --clear --dev-client",
     "ios": "expo start --ios --clear --dev-client",
     "web": "expo start --web",
-    "clean:logs": "find logs -name '*.log' -mtime +7 -delete 2>/dev/null || echo 'No old logs to clean'"
+    "clean:logs": "find logs -name '*.log' -mtime +7 -delete 2>/dev/null || echo 'No old logs to clean'",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -30,8 +31,10 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
+    "react-native-amap-geolocation": "^1.2.3",
     "react-native-amap3d": "^3.2.4",
     "react-native-gesture-handler": "^2.31.1",
+    "react-native-maps": "^1.27.2",
     "react-native-paper": "^5.15.1",
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
@@ -42,6 +45,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.1.0",
+    "patch-package": "^8.0.1",
     "react-test-renderer": "19.1.0",
     "typescript": "~5.9.2"
   },

@@ -1,0 +1,13 @@
+diff --git a/node_modules/react-native-amap-geolocation/lib/android/build.gradle b/node_modules/react-native-amap-geolocation/lib/android/build.gradle
+index e87c2e1..9e1390c 100644
+--- a/node_modules/react-native-amap-geolocation/lib/android/build.gradle
++++ b/node_modules/react-native-amap-geolocation/lib/android/build.gradle
+@@ -11,5 +11,7 @@ android {
+ 
+ dependencies {
+     compileOnly 'com.facebook.react:react-native:+'
+-    implementation 'com.amap.api:location:6.2.0'
++    // NOTE: Removed 'com.amap.api:location:6.2.0' dependency
++    // The location classes are already included in react-native-amap3d's 3dmap dependency
++    // This avoids duplicate class errors during DEX merging
+ }
