@@ -55,3 +55,12 @@ Resolved debug sessions. Used by `gsd-debugger` to surface known-pattern hypothe
 - **Files changed:** frontend/app/(auth)/reset-password.tsx
 
 ---
+
+## app-startup-failure — Development build cached outdated dev server IP address
+- **Date:** 2026-04-18
+- **Error patterns:** Unable to load script, dev server, IP address, cached, Metro bundler, adb reverse, port forwarding, development build
+- **Root cause:** The development build on device cached the old dev server IP address (175.27.0.70:8081). When the university WLAN IP changed to 100.78.158.71, the cached URL became invalid. Metro bundler worked correctly, but the device couldn't connect because the bundled app had the old IP hardcoded in the development build.
+- **Fix:** Rebuilt the development build to clear the cached URL. ADB port forwarding (tcp:8081) was also implemented as a preventive measure to route device's localhost to dev server's localhost, making connections independent of IP changes in the future.
+- **Files changed:** frontend/scripts/start-with-logs.sh (added adb reverse tcp:8081 tcp:8081 for future prevention)
+
+---
