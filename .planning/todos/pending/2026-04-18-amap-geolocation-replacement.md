@@ -5,7 +5,8 @@ area: ui
 files:
   - frontend/app/create-capsule.tsx:1-82
   - frontend/src/utils/coords.ts
-  - frontend/node_modules/react-native-amap-geolocation/README.md
+  - frontend/app/(tabs)/index.tsx:43-60
+status: researched
 ---
 
 ## Problem
@@ -31,40 +32,121 @@ files:
 - **纯定位模块，不含地图渲染** ✓ 符合需求
 - 直接返回 GCJ-02 坐标（无需转换）
 
-### 可行性分析
+### 可行性分析 ✓ 已完成
 
-**优势**：
-1. SDK 已在 `package.json` 中安装，无需额外依赖
-2. 接口与 Web Geolocation API 兼容，迁移成本低
-3. 无需手动坐标转换，减少计算开销
-4. 在中国境内定位精度更高
+#### 优势
 
-**风险/注意事项**：
-1. 项目处于"只维护"状态，不添加新功能
-2. 需要配置高德 API Key（Android/iOS 各一个）
-3. 需要处理权限请求（与 expo-location 类似）
-4. 需要确认与 Expo 的兼容性
+1. **SDK 已安装**：`package.json` 中已有 `react-native-amap-geolocation: ^1.2.3`
+2. **API Key 已配置**：
+   - `.env` 文件已有 `EXPO_PUBLIC_GAODE_ANDROID_KEY` 和 `EXPO_PUBLIC_GAODE_IOS_KEY`
+   - `app.config.ts` 已通过 `extra` 导出
+3. **接口兼容**：提供 Web 标准 Geolocation API，迁移成本低
+4. **坐标转换简化**：直接返回 GCJ-02 坐标，无需手动转换
+5. **中国精度更高**：支持 GPS + 网络混合定位
+6. **Android 冲突已处理**：`build.gradle` 已配置 `pickFirst` 解决高德 SDK 类冲突
 
-### 替换方案
+#### 风险/注意事项
 
-```javascript
-// 当前代码 (expo-location)
+1. **项目维护状态**：处于"只维护"状态，不添加新功能（但定位功能已成熟稳定）
+2. **iOS 需要预构建**：项目无 `ios/` 目录，需要运行 `npx expo prebuild` 生成原生代码
+3. **与地图SDK共存**：
+   - `react-native-amap3d` 已在 `index.tsx` 中初始化 `AMapSdk.init()`
+   - `react-native-amap-geolocation` 需要单独调用 `init()`
+   - 两者使用相同的高德 API Key，不会冲突
+
+### 代码对比
+
+#### 当前实现 (expo-location)
+
+```typescript
+// frontend/app/create-capsule.tsx
 import * as Location from 'expo-location';
-const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-const gcjCoords = wgs84ToGcj02(latitude, longitude);
 
-// 替换后 (react-native-amap-geolocation)
-import { init, Geolocation } from 'react-native-amap-geolocation';
-await init({ ios: 'API_KEY', android: 'API_KEY' });
-Geolocation.getCurrentPosition(({ coords }) => {
-  // coords 直接是 GCJ-02 坐标
-});
+const getCurrentLocation = useCallback(async () => {
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  if (status !== 'granted') {
+    setLocationError('Location permission not granted');
+    return;
+  }
+
+  const position = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.High,
+  });
+
+  const { latitude, longitude } = position.coords;
+  const gcjCoords = wgs84ToGcj02(latitude, longitude); // 手动转换
+
+  setLocation({
+    latitude: gcjCoords.lat,
+    longitude: gcjCoords.lng,
+  });
+}, []);
 ```
 
-### 待确认
+#### 替换方案 (react-native-amap-geolocation)
 
-- [ ] Expo 兼容性（是否需要 config plugin）
-- [ ] 高德 API Key 申请位置
-- [ ] iOS 权限配置
-- [ ] Android 权限配置
-- [ ] 是否支持后台定位（如果需要）
+```typescript
+// frontend/app/create-capsule.tsx
+import { Platform } from 'react-native';
+import { init, Geolocation } from 'react-native-amap-geolocation';
+import Constants from 'expo-constants';
+
+// 获取高德 Key（与地图使用相同的 Key）
+const gaodeAndroidKey = Constants.expoConfig?.extra?.gaodeAndroidKey || '';
+const gaodeIosKey = Constants.expoConfig?.extra?.gaodeIosKey || '';
+
+// 初始化（只需调用一次，建议在 app 启动时）
+if (Platform.OS !== 'web') {
+  init({
+    android: gaodeAndroidKey,
+    ios: gaodeIosKey,
+  });
+}
+
+const getCurrentLocation = useCallback(() => {
+  return new Promise((resolve, reject) => {
+    Geolocation.getCurrentPosition(
+      ({ coords }) => {
+        // coords 直接是 GCJ-02 坐标，无需转换！
+        setLocation({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        });
+        resolve(coords);
+      },
+      (error) => {
+        setLocationError(`定位失败: ${error.message}`);
+        reject(error);
+      }
+    );
+  });
+}, []);
+```
+
+### 迁移步骤
+
+1. **Android**：无需额外配置，`react-native-amap-geolocation` 已通过 autolinking 自动链接
+2. **iOS**：
+   ```bash
+   npx expo prebuild --platform ios
+   cd ios && pod install
+   ```
+3. **初始化位置**：建议在 `app/_layout.tsx` 中统一初始化（与地图SDK一起）
+4. **替换代码**：修改 `create-capsule.tsx` 使用新API
+5. **删除冗余**：可考虑移除 `wgs84ToGcj02` 转换（如果不再需要）
+
+### 结论
+
+**可行性：高** ✅
+
+- 所有依赖和配置已就位
+- 代码改动量小（约20行）
+- 不会与现有地图SDK冲突
+- 定位精度在中国境内会显著提升
+
+### 下一步行动
+
+- [ ] 在 `_layout.tsx` 中添加高德定位SDK初始化
+- [ ] 修改 `create-capsule.tsx` 替换 expo-location
+- [ ] 运行 `npx expo prebuild` 生成 iOS 原生代码
+- [ ] 测试 Android 和 iOS 定位功能
