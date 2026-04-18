@@ -75,6 +75,9 @@ v1.5 Milestone - Testing & Verification
 2. [创建 capsule 页面并正确路由](.planning/todos/pending/2026-04-18-capsule.md) — 创建 capsule 页面并正确路由
    - Area: ui
    - Files: frontend/app/mycapsule
+3. [高德定位SDK替换expo-location可行性研究](.planning/todos/pending/2026-04-18-amap-geolocation-replacement.md) — 研究使用纯定位SDK替换expo-location
+   - Area: ui
+   - Files: frontend/app/create-capsule.tsx, frontend/src/utils/coords.ts
 
 ## Session Log
 
