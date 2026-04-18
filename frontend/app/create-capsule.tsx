@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Button, HelperText, Snackbar } from 'react-native-paper';
+import { Button, Chip, HelperText, Snackbar } from 'react-native-paper';
 import { CapsuleVisibility, UnlockType, createCapsule } from '../src/api/capsules';
 import { wgs84ToGcj02 } from '../src/utils/coords';
 
@@ -41,7 +41,24 @@ export default function CreateCapsuleScreen() {
   const [visibility, setVisibility] = useState<CapsuleVisibility>('private');
   const [unlockAt, setUnlockAt] = useState('');
   const [geofenceRadius, setGeofenceRadius] = useState('100');
-  const [tags, setTags] = useState('');
+
+  // Tags state
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
+
+  // Add tag
+  const addTag = useCallback(() => {
+    const trimmedTag = tagInput.trim();
+    if (trimmedTag && !tags.includes(trimmedTag)) {
+      setTags([...tags, trimmedTag]);
+      setTagInput('');
+    }
+  }, [tagInput, tags]);
+
+  // Remove tag
+  const removeTag = useCallback((tagToRemove: string) => {
+    setTags(tags.filter(tag => tag !== tagToRemove));
+  }, [tags]);
 
   // Get current location using Expo Location API
   const getCurrentLocation = useCallback(async () => {
@@ -112,8 +129,6 @@ export default function CreateCapsuleScreen() {
     setLoading(true);
 
     try {
-      const tagsArray = tags.trim() ? tags.split(',').map(t => t.trim()).filter(t => t) : undefined;
-
       await createCapsule({
         title: title.trim(),
         content: content.trim() || null,
@@ -122,7 +137,7 @@ export default function CreateCapsuleScreen() {
         unlock_type: unlockType,
         unlock_at: unlockType === 'time' ? unlockAt.trim() : null,
         geofence_radius: unlockType === 'location' ? parseInt(geofenceRadius, 10) : undefined,
-        tags: tagsArray,
+        tags: tags.length > 0 ? tags : undefined,
         visibility,
       });
 
@@ -287,15 +302,42 @@ export default function CreateCapsuleScreen() {
       {/* Tags */}
       <View style={styles.field}>
         <Text style={styles.label}>Tags</Text>
-        <TextInput
-          style={styles.input}
-          value={tags}
-          onChangeText={setTags}
-          placeholder="tag1, tag2, tag3"
-          placeholderTextColor="#999"
-        />
+        <View style={styles.tagInputContainer}>
+          <TextInput
+            style={styles.tagInput}
+            value={tagInput}
+            onChangeText={setTagInput}
+            placeholder="Add a tag..."
+            placeholderTextColor="#999"
+            maxLength={20}
+            onSubmitEditing={addTag}
+          />
+          <Button
+            mode="contained"
+            onPress={addTag}
+            disabled={!tagInput.trim()}
+            style={styles.addTagButton}
+            compact
+          >
+            Add
+          </Button>
+        </View>
+        {tags.length > 0 && (
+          <View style={styles.tagsContainer}>
+            {tags.map((tag, index) => (
+              <Chip
+                key={index}
+                onClose={() => removeTag(tag)}
+                style={styles.tagChip}
+                textStyle={styles.tagChipText}
+              >
+                {tag}
+              </Chip>
+            ))}
+          </View>
+        )}
         <HelperText type="info" visible>
-          Separate multiple tags with commas
+          Add tags to categorize your capsule
         </HelperText>
       </View>
 
@@ -416,6 +458,35 @@ const styles = StyleSheet.create({
   visibilityButtonTextActive: {
     color: '#fff',
     fontWeight: '600',
+  },
+  tagInputContainer: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  tagInput: {
+    flex: 1,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
+  addTagButton: {
+    borderRadius: 8,
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+  },
+  tagChip: {
+    backgroundColor: '#e3f2fd',
+  },
+  tagChipText: {
+    color: '#1976d2',
   },
   submitButton: {
     marginTop: 8,
