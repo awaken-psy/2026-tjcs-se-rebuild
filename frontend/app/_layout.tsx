@@ -117,7 +117,10 @@ function RootLayoutNav() {
               headerShown: true,
               title: '创建胶囊',
               headerBackVisible: true,
-              headerTintColor: '#2f95dc',
+              headerTintColor: '#333',
+              headerTitleStyle: {
+                color: '#333',
+              },
             }}
           />
         </Stack>
