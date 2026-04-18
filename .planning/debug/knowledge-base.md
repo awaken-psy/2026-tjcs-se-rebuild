@@ -64,3 +64,12 @@ Resolved debug sessions. Used by `gsd-debugger` to surface known-pattern hypothe
 - **Files changed:** frontend/scripts/start-with-logs.sh (added adb reverse tcp:8081 tcp:8081 for future prevention)
 
 ---
+
+## geolocation-module-not-resolved — Wrong geolocation package and incorrect MapView API usage
+- **Date:** 2026-04-18
+- **Error patterns:** Unable to resolve, @react-native-community/geolocation, module, setCameraPosition, TypeError, is not a function, MapView, moveCamera, expo-location
+- **Root cause:** Two issues: 1) Code imported non-existent @react-native-community/geolocation package instead of installed expo-location, 2) Code called setCameraPosition() on MapView ref, but react-native-amap3d only exposes moveCamera() method with signature moveCamera(cameraPosition: CameraPosition, duration = 0)
+- **Fix:** 1) Changed import to expo-location, 2) Updated getCurrentLocation to use expo-location's async API (getCurrentPositionAsync, requestForegroundPermissionsAsync), 3) Fixed camera movement to use moveCamera() with duration parameter, 4) Renamed local interface to avoid naming conflict
+- **Files changed:** frontend/app/create-capsule.tsx
+
+---
