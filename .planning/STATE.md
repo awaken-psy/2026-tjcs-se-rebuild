@@ -73,6 +73,10 @@ v1.5 Milestone - Testing & Verification
    - Area: auth
    - Files: frontend/app/(auth)/register.tsx
 
+2. [添加 mycapsule 页面顶部按钮](.planning/todos/pending/2026-04-18-mycapsule-top-buttons.md) — 在 My Capsules 页面顶部添加创建、删除、统计三个按钮
+   - Area: ui
+   - Files: frontend/app/(tabs)/profile.tsx, frontend/app/(tabs)/_layout.tsx
+
 ## Session Log
 
 | Date | Event |
