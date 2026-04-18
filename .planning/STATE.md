@@ -75,6 +75,9 @@ v1.5 Milestone - Testing & Verification
 2. [创建 capsule 页面并正确路由](.planning/todos/pending/2026-04-18-capsule.md) — 创建 capsule 页面并正确路由
    - Area: ui
    - Files: frontend/app/mycapsule
+3. [胶囊删除功能](.planning/todos/pending/2026-04-18-capsule-delete-feature.md) — 添加胶囊删除功能，允许用户删除自己创建的胶囊
+   - Area: api
+   - Files: backend/app/api/v1/capsules.py, frontend/src/api/capsules.ts
 
 ## Recently Completed
 
