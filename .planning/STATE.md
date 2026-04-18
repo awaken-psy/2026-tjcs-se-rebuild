@@ -81,15 +81,14 @@ v1.5 Milestone - Testing & Verification
 4. [完成胶囊详情页面](.planning/todos/pending/2026-04-18-complete-capsule-detail-page.md) — 实现胶囊详情页面，调用 API: GET `/api/v1/capsules/{capsule_id}`
    - Area: ui
    - Files: frontend/src/api/capsules.ts, backend/app/api/v1/capsules.py
-5. [移除地图热力图功能](.planning/todos/pending/2026-04-18-remove-map-heatmap-feature.md) — 移除地图页面的热力图按钮和相关函数
-   - Area: ui
-   - Files: frontend/app/(tabs)/index.tsx, frontend/src/stores/mapStore.ts, frontend/src/api/map.ts
-6. [设计setting页面和个人卡片UI](.planning/todos/pending/2026-04-18-setting-ui.md) — 创建个人资料页面，展示用户信息和胶囊统计
+5. [设计setting页面和个人卡片UI](.planning/todos/pending/2026-04-18-setting-ui.md) — 创建个人资料页面，展示用户信息和胶囊统计
    - Area: ui
    - Files: frontend/app/(tabs)/profile.tsx, frontend/src/api/capsules.ts
 
 ## Recently Completed
 
+- [移除地图热力图功能](.planning/todos/completed/2026-04-18-remove-map-heatmap-feature.md) — 移除了地图页面的热力图按钮、FAB 组件、热力图数据获取和渲染逻辑
+  - 移除的文件：frontend/app/(tabs)/index.tsx, frontend/src/stores/mapStore.ts, frontend/src/api/map.ts
 - [高德定位SDK替换expo-location可行性研究](.planning/todos/completed/2026-04-18-amap-geolocation-replacement.md) — **已归档：不可行**
   - 原因：`react-native-amap3d` 和 `react-native-amap-geolocation` 在 Android 上存在 DEX 重复类冲突
   - 决策：保留 `expo-location` + WGS84→GCJ-02 坐标转换方案

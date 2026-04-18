@@ -1,5 +1,5 @@
 import api from './client';
-import { MapCapsule, HeatmapPoint } from '../types';
+import { MapCapsule } from '../types';
 
 export interface MapCapsulesParams {
   sw_lat: number;
@@ -32,12 +32,6 @@ export interface CapsuleSummary {
   is_bookmarked: boolean;
 }
 
-export interface HeatmapResponse {
-  points: HeatmapPoint[];
-  updated_at: string | null;
-  total_count: number;
-}
-
 /**
  * Fetch capsules within bounding box for map display.
  */
@@ -66,12 +60,4 @@ export async function getCapsuleSummary(capsuleId: number): Promise<CapsuleSumma
     }
     throw error;
   }
-}
-
-/**
- * Fetch precomputed heatmap data for campus capsule density.
- */
-export async function getHeatmap(): Promise<HeatmapResponse> {
-  const response = await api.get<HeatmapResponse>('/map/heatmap');
-  return response.data;
 }

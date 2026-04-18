@@ -1,22 +1,19 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Platform, Text, NativeSyntheticEvent } from 'react-native';
 import Constants from 'expo-constants';
-import { FAB } from 'react-native-paper';
 import BottomSheet from '@gorhom/bottom-sheet';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useMapStore } from '../../src/stores/mapStore';
 import { useAuthStore } from '../../src/stores/authStore';
-import { getMapCapsules, getHeatmap } from '../../src/api/map';
+import { getMapCapsules } from '../../src/api/map';
 import { FilterBar } from '../../src/components/FilterBar';
 import { CapsuleBottomSheet } from '../../src/components/CapsuleBottomSheet';
 import { MapPin } from '../../src/components/MapPin';
-import { wgs84ToGcj02 } from '../../src/utils/coords';
 import { MapCapsule } from '../../src/types';
 
 // Platform-specific imports - only import react-native-amap3d on native platforms
 let MapView: any = null;
-let Circle: any = null;
 let AMapSdk: any = null;
 let CameraPosition: any = null;
 let LatLng: any = null;
@@ -24,7 +21,6 @@ let LatLng: any = null;
 if (Platform.OS !== 'web') {
   const amap = require('react-native-amap3d');
   MapView = amap.MapView;
-  Circle = amap.Circle;
   AMapSdk = amap.AMapSdk;
   CameraPosition = amap.CameraPosition;
   LatLng = amap.LatLng;
@@ -65,8 +61,8 @@ export default function MapScreen() {
   const [isMapReady, setIsMapReady] = useState(false);
 
   const {
-    viewport, capsules, heatmapPoints, heatmapVisible, filters,
-    setCapsules, selectCapsule, setHeatmapPoints, toggleHeatmap,
+    viewport, capsules, filters,
+    setCapsules, selectCapsule,
     setViewport, setLoading, isLoading, clearSelection,
   } = useMapStore();
 
@@ -123,13 +119,6 @@ export default function MapScreen() {
       setLoading(false);
     }
   }, [viewport, filters]);
-
-  // Fetch heatmap when toggled visible
-  useEffect(() => {
-    if (heatmapVisible && heatmapPoints.length === 0) {
-      getHeatmap().then(data => setHeatmapPoints(data.points || [])).catch(console.error);
-    }
-  }, [heatmapVisible]);
 
   // Fetch on map load or filter change (only if authenticated)
   useEffect(() => {
@@ -219,32 +208,7 @@ export default function MapScreen() {
             onPress={handlePinPress}
           />
         ))}
-
-        {/* Heatmap overlay (D-23) - using circles to simulate density */}
-        {heatmapVisible && heatmapPoints.length > 0 && heatmapPoints.map((p, i) => {
-          const gcj = wgs84ToGcj02(p.lat, p.lng);
-          const intensity = p.intensity || 1;
-          const color = intensity > 0.7 ? '#ff0000' : intensity > 0.4 ? '#ffaa00' : '#00cc00';
-          return (
-            <Circle
-              key={`heat-${i}`}
-              center={{ latitude: gcj.lat, longitude: gcj.lng }}
-              radius={200 * intensity}
-              strokeWidth={0}
-              fillColor={color}
-              opacity={0.4}
-            />
-          );
-        })}
       </MapView>
-
-      {/* Heatmap toggle button (D-23) */}
-      <FAB
-        icon={heatmapVisible ? 'map' : 'fire'}
-        style={styles.fab}
-        onPress={toggleHeatmap}
-        label={heatmapVisible ? 'Hide Heatmap' : undefined}
-      />
 
       {/* Bottom sheet for pin details (D-15) */}
       <CapsuleBottomSheet bottomSheetRef={bottomSheetRef} />
@@ -256,7 +220,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   loading: { position: 'absolute', top: 80, left: 0, right: 0, zIndex: 10 },
   map: { flex: 1 },
-  fab: { position: 'absolute', bottom: 24, right: 16 },
   placeholder: {
     flex: 1,
     justifyContent: 'center',
