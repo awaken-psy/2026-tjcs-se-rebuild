@@ -107,13 +107,16 @@ export function UserProfileCard({ user }: UserProfileProps) {
         <Card style={styles.topCapsulesCard}>
           <Card.Content>
             <Text style={styles.sectionTitle}>🏆 热门胶囊</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {topLikedCapsules.map((capsule) => (
+            <View style={styles.topCapsulesList}>
+              {topLikedCapsules.map((capsule, index) => (
                 <TouchableOpacity
                   key={capsule.capsule_id}
                   style={styles.topCapsuleItem}
                   onPress={() => console.log('Navigate to capsule:', capsule.capsule_id)}
                 >
+                  <View style={styles.rankBadge}>
+                    <Text style={styles.rankText}>{index + 1}</Text>
+                  </View>
                   <View style={styles.topCapsuleContent}>
                     <Text style={styles.topCapsuleTitle} numberOfLines={2}>
                       {capsule.title}
@@ -135,7 +138,7 @@ export function UserProfileCard({ user }: UserProfileProps) {
                   </View>
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            </View>
           </Card.Content>
         </Card>
       )}
@@ -221,10 +224,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#f5f5f5',
     borderRadius: 8,
     padding: 12,
-    marginRight: 12,
-    width: 160,
+    marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: '#e0e0e0',
+  },
+  rankBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FFD700',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  rankText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#fff',
   },
   topCapsuleContent: {
     flex: 1,

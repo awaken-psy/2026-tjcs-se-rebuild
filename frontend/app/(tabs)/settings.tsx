@@ -35,26 +35,7 @@ export default function SettingsScreen() {
       {/* User Profile Card */}
       <UserProfileCard user={user} />
 
-      {/* Settings Options */}
-      <View style={styles.settingsSection}>
-        <Text style={styles.sectionTitle}>账户设置</Text>
-        <List.Item
-          title="Email"
-          description={user?.email || '未设置邮箱'}
-          left={(props) => <List.Icon {...props} icon="email" />}
-        />
-        <List.Item
-          title="Display Name"
-          description={user?.display_name || '未设置昵称'}
-          left={(props) => <List.Icon {...props} icon="account" />}
-        />
-        <List.Item
-          title="Phone"
-          description={user?.phone || '未设置手机号'}
-          left={(props) => <List.Icon {...props} icon="phone" />}
-        />
-      </View>
-
+      {/* Other Settings */}
       <View style={styles.settingsSection}>
         <Text style={styles.sectionTitle}>其他</Text>
         <List.Item

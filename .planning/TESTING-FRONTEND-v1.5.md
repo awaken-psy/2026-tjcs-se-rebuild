@@ -56,7 +56,7 @@
   - API: GET `/api/v1/map/capsules/{capsule_id}/summary` (胶囊摘要)
 
 #### Module 03: 胶囊详情 (4个tc)
-- [ ] 03-01: 胶囊内容展示
+- [x] 03-01: 胶囊内容展示
   - API: GET `/api/v1/capsules/{capsule_id}` (胶囊详情)
   - API: GET `/api/v1/capsules/{capsule_id}/stats` (胶囊统计)
   - API: GET `/api/v1/users/{user_id}` (创建者信息)
@@ -120,17 +120,17 @@
   - API: POST `/api/v1/reports` (举报)
 
 #### Module 07: 个人中心 (4个tc)
-- [ ] 07-01: 个人资料
+- [x] 07-01: 个人资料
   - API: GET `/api/v1/users/me` (获取资料)
   - API: PUT `/api/v1/users/me` (更新资料)
   - API: POST `/api/v1/users/me/avatar/presign` (头像预签名)
   - API: POST `/api/v1/users/me/avatar/confirm` (头像确认)
-- [ ] 07-02: 我的胶囊
+- [x] 07-02: 我的胶囊
   - API: GET `/api/v1/capsules` (我的胶囊)
   - API: GET `/api/v1/capsules/{capsule_id}` (胶囊详情)
   - API: PATCH `/api/v1/capsules/{capsule_id}` (编辑胶囊)
   - API: DELETE `/api/v1/capsules/{capsule_id}` (删除胶囊)
-- [ ] 07-03: 统计数据
+- [x] 07-03: 统计数据
   - API: GET `/api/v1/users/me/stats` (用户统计)
 - [ ] 07-04: 设置
   - API: POST `/api/v1/auth/logout` (登出)
