@@ -219,7 +219,7 @@ export default function CreateCapsuleScreen() {
                   unlockType === type && styles.unlockTypeButtonTextActive,
                 ]}
               >
-                {type === 'none' ? 'Instant' : type === 'time' ? 'Time' : 'Location'}
+                {type === 'none' ? 'None' : type === 'time' ? 'Time' : 'Location'}
               </Text>
             </TouchableOpacity>
           ))}
