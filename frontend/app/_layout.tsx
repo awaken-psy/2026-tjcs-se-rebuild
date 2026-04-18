@@ -111,6 +111,15 @@ function RootLayoutNav() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(auth)" options={{ headerShown: false, headerBackVisible: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="create-capsule"
+            options={{
+              headerShown: true,
+              title: '创建胶囊',
+              headerBackVisible: true,
+              headerTintColor: '#2f95dc',
+            }}
+          />
         </Stack>
       </ThemeProvider>
     </PaperProvider>
