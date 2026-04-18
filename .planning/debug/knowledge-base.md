@@ -44,4 +44,14 @@ Resolved debug sessions. Used by `gsd-debugger` to surface known-pattern hypothe
 - **Root cause:** register.tsx lacked per-field error states and real-time validation. Only had a single global `error` state that showed one error message at the bottom of the form, making it unclear which field had the problem. Validation only occurred on form submission or code request, not during input.
 - **Fix:** Implemented comprehensive field-level validation system: 1) Added per-field error states (emailError, phoneError, codeError, passwordError, displayNameError), 2) Created real-time validation functions that return error messages, 3) Updated input change handlers to validate on each keystroke, 4) Added field-level HelperText components below each input showing specific errors, 5) Improved error messages to be more specific and user-friendly, 6) Updated error handlers to set appropriate field-level errors instead of global error
 - **Files changed:** frontend/app/(auth)/register.tsx
+
+---
+
+## reset-password-error-prompts — Reset password frontend ignores structured error codes
+- **Date:** 2026-04-18
+- **Error patterns:** reset-password, error codes, error prompts, ACCOUNT_NOT_FOUND, INVALID_CODE, WEAK_PASSWORD, frontend error handling
+- **Root cause:** Frontend error handling in reset-password.tsx ignored the structured error codes returned by backend, only using generic detail messages or fallback strings
+- **Fix:** Added getErrorMessage function that maps backend error codes (ACCOUNT_NOT_FOUND, INVALID_CODE, WEAK_PASSWORD) to specific Chinese error messages, with fallback to detail message or generic error if code not found
+- **Files changed:** frontend/app/(auth)/reset-password.tsx
+
 ---
