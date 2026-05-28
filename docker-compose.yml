@@ -56,19 +56,19 @@ services:
       MINIO_BUCKET: timecapsule
       MINIO_SECURE: "false"
       DEBUG: "true"
-      SECRET_KEY: dev-only-secret-key
-      SMS_PROVIDER: alibaba-pns
-      ALIBABA_SMS_ACCESS_KEY: LTAI5t5iHXUrnYF22vfUxCyK
-      ALIBABA_SMS_ACCESS_SECRET: Yxrndywlq6pcEQbzD5MjKrI0YNiLJg
-      ALIBABA_SMS_SIGN_NAME: 速通互联验证码
-      ALIBABA_SMS_TEMPLATE_CODE: "100001"
-      EMAIL_PROVIDER: smtp
-      SMTP_HOST: smtp.qq.com
-      SMTP_PORT: "587"
-      SMTP_USE_TLS: "true"
-      SMTP_USERNAME: 1036840137@qq.com
-      SMTP_PASSWORD: xrkblbsoxttsbbde
-      SMTP_FROM_EMAIL: 1036840137@qq.com
+      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key}
+      SMS_PROVIDER: ${SMS_PROVIDER:-alibaba-pns}
+      ALIBABA_SMS_ACCESS_KEY: ${ALIBABA_SMS_ACCESS_KEY:-}
+      ALIBABA_SMS_ACCESS_SECRET: ${ALIBABA_SMS_ACCESS_SECRET:-}
+      ALIBABA_SMS_SIGN_NAME: ${ALIBABA_SMS_SIGN_NAME:-}
+      ALIBABA_SMS_TEMPLATE_CODE: ${ALIBABA_SMS_TEMPLATE_CODE:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
+      SMTP_HOST: ${SMTP_HOST:-smtp.qq.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
     depends_on:
       db:
         condition: service_healthy
