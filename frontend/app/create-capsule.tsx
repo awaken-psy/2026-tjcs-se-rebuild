@@ -2,7 +2,9 @@ import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Image,
   Platform,
   ScrollView,
   StyleSheet,
@@ -12,7 +14,10 @@ import {
   View,
 } from 'react-native';
 import { Button, Chip, HelperText, Snackbar } from 'react-native-paper';
+import { MaterialIcons } from '@expo/vector-icons';
 import { CapsuleVisibility, UnlockType, createCapsule, updateCapsule, getCapsule } from '../src/api/capsules';
+import { listMedia, presignUpload, confirmUpload, deleteMedia, MediaItem } from '../src/api/media';
+import { MediaPicker } from '../src/components/MediaPicker';
 import { Capsule } from '../src/types';
 import { wgs84ToGcj02 } from '../src/utils/coords';
 
@@ -51,6 +56,38 @@ export default function CreateCapsuleScreen() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
 
+  // Media state
+  const [media, setMedia] = useState<MediaItem[]>([]);
+  const [savedCapsuleId, setSavedCapsuleId] = useState<number | null>(null);
+  const effectiveCapsuleId = capsuleId || savedCapsuleId;
+
+  // Pending images for create mode (local URIs, uploaded after capsule creation)
+  const [pendingImages, setPendingImages] = useState<{ uri: string; type: string }[]>([]);
+
+  const addPendingImage = useCallback(async () => {
+    if (media.length + pendingImages.length >= 9) {
+      Alert.alert('提示', '最多上传 9 张图片');
+      return;
+    }
+    let ImagePicker: any;
+    try { ImagePicker = require('expo-image-picker'); } catch { return; }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.8,
+      allowsMultipleSelection: false,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    const asset = result.assets[0];
+    setPendingImages(prev => [...prev, {
+      uri: asset.uri,
+      type: asset.type === 'image/png' ? 'image/png' : 'image/jpeg',
+    }]);
+  }, [media.length, pendingImages.length]);
+
+  const removePendingImage = useCallback((index: number) => {
+    setPendingImages(prev => prev.filter((_, i) => i !== index));
+  }, []);
+
   // Load capsule data in edit mode
   useEffect(() => {
     if (isEditMode && capsuleId) {
@@ -72,6 +109,12 @@ export default function CreateCapsuleScreen() {
       setVisibility(capsule.visibility);
       setUnlockAt(capsule.unlock_at || '');
       setTags(capsule.tags || []);
+
+      // Load existing media
+      try {
+        const mediaRes = await listMedia(capsuleId);
+        setMedia(mediaRes.items);
+      } catch {}
     } catch (error) {
       console.error('Failed to load capsule:', error);
       Alert.alert('错误', '无法加载胶囊数据');
@@ -179,7 +222,7 @@ export default function CreateCapsuleScreen() {
         setSnackbarMessage('胶囊更新成功！');
       } else {
         // Create new capsule
-        await createCapsule({
+        const created = await createCapsule({
           title: title.trim(),
           content: content.trim() || null,
           latitude: location.latitude,
@@ -190,11 +233,30 @@ export default function CreateCapsuleScreen() {
           tags: tags.length > 0 ? tags : undefined,
           visibility,
         });
+
+        // Upload pending images
+        for (const img of pendingImages) {
+          try {
+            const filename = img.uri.split('/').pop() || 'photo.jpg';
+            const presign = await presignUpload(created.id, filename, img.type);
+            const fileResponse = await fetch(img.uri);
+            const blob = await fileResponse.blob();
+            const uploadRes = await fetch(presign.upload_url, {
+              method: 'PUT',
+              body: blob,
+              headers: { 'Content-Type': img.type },
+            });
+            if (!uploadRes.ok) throw new Error('Upload failed');
+            await confirmUpload(created.id, presign.object_key);
+          } catch (uploadErr) {
+            console.error('Failed to upload image:', uploadErr);
+          }
+        }
+
         setSnackbarMessage('胶囊创建成功！');
       }
 
       setSnackbarVisible(true);
-
       setTimeout(() => {
         router.back();
       }, 1500);
@@ -238,6 +300,39 @@ export default function CreateCapsuleScreen() {
           numberOfLines={5}
           maxLength={5000}
         />
+      </View>
+
+      {/* Media */}
+      <View style={styles.field}>
+        <Text style={styles.label}>图片</Text>
+        {effectiveCapsuleId ? (
+          <MediaPicker
+            capsuleId={effectiveCapsuleId}
+            media={media}
+            onMediaUpdate={setMedia}
+          />
+        ) : (
+          <View style={styles.imageRow}>
+            {pendingImages.map((img, index) => (
+              <View key={index} style={styles.imageContainer}>
+                <Image source={{ uri: img.uri }} style={styles.imageThumb} />
+                <TouchableOpacity style={styles.deleteBtn} onPress={() => removePendingImage(index)}>
+                  <MaterialIcons name="close" size={16} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            ))}
+            {pendingImages.length < 9 && (
+              <Button
+                mode="outlined"
+                icon="image-plus"
+                onPress={addPendingImage}
+                style={styles.addBtn}
+              >
+                添加图片
+              </Button>
+            )}
+          </View>
+        )}
       </View>
 
       {/* Location */}
@@ -542,5 +637,33 @@ const styles = StyleSheet.create({
   submitButton: {
     marginTop: 8,
     marginBottom: 20,
+  },
+  imageRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  imageContainer: {
+    position: 'relative',
+  },
+  imageThumb: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+  },
+  deleteBtn: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    borderRadius: 10,
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  addBtn: {
+    borderColor: '#ddd',
+    borderStyle: 'dashed',
   },
 });

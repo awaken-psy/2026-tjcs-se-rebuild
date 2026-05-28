@@ -126,3 +126,21 @@ export async function getTopLikedCapsules(limit: number = 3): Promise<CapsuleSta
   const response = await api.get<CapsuleStatsResponse>('/capsules/top-liked', { params: { limit } });
   return response.data;
 }
+
+/**
+ * List another user's capsules (only public + friends-visible).
+ */
+export async function listUserCapsules(
+  userId: number,
+  options: {
+    page?: number;
+    page_size?: number;
+  } = {}
+): Promise<CapsuleListResponse> {
+  const params = {
+    page: options.page || 1,
+    page_size: options.page_size || 100,
+  };
+  const response = await api.get<CapsuleListResponse>(`/users/${userId}/capsules`, { params });
+  return response.data;
+}

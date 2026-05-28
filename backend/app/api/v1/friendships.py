@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.deps.auth import get_current_user
 from app.database import get_db
@@ -38,15 +39,11 @@ async def get_friend_ids(db: AsyncSession, user_id: int) -> list[int]:
     Returns IDs of users who have accepted friendships with the given user.
     Filters out expired requests (D-16).
     """
-    expiry_threshold = datetime.now(timezone.utc) - timedelta(days=REQUEST_EXPIRY_DAYS)
-
-    # Query both directions where status=accepted and not expired
     result = await db.execute(
         select(Friendship)
         .where(
             or_(Friendship.requester_id == user_id, Friendship.accepter_id == user_id),
             Friendship.status == FriendshipStatus.accepted,
-            Friendship.created_at > expiry_threshold,
         )
     )
     friendships = result.scalars().all()
@@ -289,9 +286,8 @@ async def list_friends(
     Per D-16: Filter expired requests.
     """
     offset = (page - 1) * page_size
-    expiry_threshold = datetime.now(timezone.utc) - timedelta(days=REQUEST_EXPIRY_DAYS)
 
-    # Count total accepted friendships (not expired)
+    # Count total accepted friendships
     count_result = await db.execute(
         select(func.count(Friendship.id)).where(
             or_(
@@ -299,12 +295,11 @@ async def list_friends(
                 Friendship.accepter_id == current_user.id,
             ),
             Friendship.status == FriendshipStatus.accepted,
-            Friendship.created_at > expiry_threshold,
         )
     )
     total = count_result.scalar() or 0
 
-    # Fetch accepted friendships (not expired)
+    # Fetch accepted friendships
     result = await db.execute(
         select(Friendship)
         .where(
@@ -313,7 +308,6 @@ async def list_friends(
                 Friendship.accepter_id == current_user.id,
             ),
             Friendship.status == FriendshipStatus.accepted,
-            Friendship.created_at > expiry_threshold,
         )
         .order_by(Friendship.created_at.desc())
         .offset(offset)
@@ -321,13 +315,10 @@ async def list_friends(
     )
     friendships = result.scalars().all()
 
-    # Build response with user info
+    # Build response with user info (relationship already loaded via lazy="selectin")
     items = []
     for f in friendships:
-        other_user_id = f.accepter_id if f.requester_id == current_user.id else f.requester_id
-        other_user = await db.execute(select(User).where(User.id == other_user_id))
-        other = other_user.scalar_one()
-
+        other = f.accepter if f.requester_id == current_user.id else f.requester
         items.append(
             FriendshipResponse(
                 id=f.id,
@@ -396,12 +387,10 @@ async def list_pending_requests(
     )
     friendships = result.scalars().all()
 
-    # Build response with user info
+    # Build response with user info (relationship already loaded via lazy="selectin")
     items = []
     for f in friendships:
-        other_user = await db.execute(select(User).where(User.id == f.requester_id))
-        other = other_user.scalar_one()
-
+        other = f.requester
         items.append(
             FriendshipResponse(
                 id=f.id,

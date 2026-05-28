@@ -5,6 +5,7 @@ Per D-08 to D-13, D-21 to D-24: location-triggered capsule unlock.
 - POST /unlock/batch: User unlocks capsules after verifying geofence
 """
 
+import json
 import logging
 from datetime import datetime, timezone
 
@@ -275,6 +276,15 @@ async def batch_unlock(
             for mr in capsule_data["media_refs"]
         ]
 
+        # Parse tags from JSON string if needed
+        raw_tags = capsule_data["tags"]
+        parsed_tags = None
+        if raw_tags:
+            try:
+                parsed_tags = json.loads(raw_tags) if isinstance(raw_tags, str) else raw_tags
+            except (json.JSONDecodeError, TypeError):
+                parsed_tags = None
+
         unlocked_list.append(
             UnlockedCapsuleContent(
                 id=capsule_data["id"],
@@ -282,7 +292,7 @@ async def batch_unlock(
                 content=capsule_data["content"],
                 latitude=latitude,
                 longitude=longitude,
-                tags=capsule_data["tags"],
+                tags=parsed_tags,
                 visibility=capsule_data["visibility"],
                 unlock_type=capsule_data["unlock_type"],
                 creator_id=capsule_data["creator_id"],

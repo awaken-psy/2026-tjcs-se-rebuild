@@ -111,7 +111,47 @@ async def get_own_stats(
     }
 
 
-@router.get("/{user_id}", response_model=UserPublic)
+@router.get("/{user_id}/capsules")
+async def list_user_capsules(
+    user_id: int,
+    page: int = Query(1, ge=1, le=100),
+    page_size: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """List a user's capsules visible to the current user (public + friends-only if friends)."""
+    from app.api.v1.capsules import _build_response, _is_friend_of
+    from app.services.capsule import get_capsules_by_user
+
+    target = await db.get(User, user_id)
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    is_owner = user_id == current_user.id
+    friend = await _is_friend_of(db, current_user.id, user_id)
+
+    capsules, _ = await get_capsules_by_user(
+        db, user_id, status=None, visibility=None, include_deleted=False,
+        offset=(page - 1) * page_size, limit=page_size,
+    )
+
+    visible = []
+    for c in capsules:
+        if is_owner:
+            visible.append(c)
+        elif c.visibility.value == "public":
+            visible.append(c)
+        elif c.visibility.value == "friends" and friend:
+            visible.append(c)
+
+    items = [await _build_response(c, db) for c in visible]
+
+    return {
+        "items": [i.model_dump(mode="json") for i in items],
+        "total": len(visible),
+        "page": page,
+        "page_size": page_size,
+    }
 async def get_public_profile(
     user_id: int,
     db: AsyncSession = Depends(get_db),

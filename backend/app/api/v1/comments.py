@@ -1,9 +1,11 @@
 """Comment API endpoints for capsule social interaction."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+
+from app.rate_limit import limiter
 
 from app.api.deps.auth import get_current_user
 from app.database import get_db
@@ -32,7 +34,9 @@ router = APIRouter(prefix="/comments", tags=["comments"])
         422: {"description": "Validation error"},
     },
 )
+@limiter.limit("20/minute")
 async def create_comment(
+    request: Request,
     body: CommentCreate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -49,12 +53,18 @@ async def create_comment(
         select(Capsule).where(
             Capsule.id == body.capsule_id,
             Capsule.is_deleted == False,
-            Capsule.visibility.in_([Visibility.public, Visibility.friends]),
             Capsule.status.in_([CapsuleStatus.published, CapsuleStatus.unlocked]),
         )
     )
     capsule = result.scalar_one_or_none()
     if not capsule:
+        raise HTTPException(
+            status_code=404,
+            detail={"detail": "Capsule not found or not available", "code": "CAPSULE_NOT_FOUND"},
+        )
+
+    # Visibility check: owner can always comment, others need public/friends
+    if capsule.creator_id != current_user.id and capsule.visibility == Visibility.private:
         raise HTTPException(
             status_code=404,
             detail={"detail": "Capsule not found or not available", "code": "CAPSULE_NOT_FOUND"},

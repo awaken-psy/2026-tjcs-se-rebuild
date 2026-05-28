@@ -100,6 +100,36 @@ async def get_capsule_summary_endpoint(
 
 
 @router.get(
+    "/tags",
+    responses={401: {"model": ErrorResponse}},
+)
+async def get_popular_tags(
+    limit: int = Query(20, ge=1, le=50),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Get most frequently used tags across all capsules."""
+    from sqlalchemy import text
+
+    result = await db.execute(text("""
+        SELECT tag, count(*) as cnt
+        FROM (
+            SELECT jsonb_array_elements_text(tags::jsonb) AS tag
+            FROM capsules
+            WHERE is_deleted = false
+              AND tags IS NOT NULL
+              AND tags != '[]'
+              AND tags != ''
+        ) sub
+        GROUP BY tag
+        ORDER BY cnt DESC
+        LIMIT :limit
+    """), {"limit": limit})
+    tags = [row[0] for row in result.fetchall()]
+    return {"tags": tags}
+
+
+@router.get(
     "/heatmap",
     response_model=HeatmapResponse,
     responses={401: {"model": ErrorResponse}},

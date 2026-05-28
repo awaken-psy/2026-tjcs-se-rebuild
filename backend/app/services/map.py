@@ -88,7 +88,7 @@ async def get_capsules_in_bbox(
     tags_list = request.get_tags_list()
     if tags_list:
         for tag in tags_list:
-            stmt = stmt.where(Capsule.tags.contains(json.dumps([tag])))
+            stmt = stmt.where(Capsule.tags.contains(json.dumps([tag], ensure_ascii=False)))
 
     result = await db.execute(stmt)
     rows = result.all()
@@ -195,6 +195,9 @@ async def get_capsule_summary(
         "created_at": capsule.created_at,
         "latitude": lat_result.scalar() or 0.0,
         "longitude": lng_result.scalar() or 0.0,
+        "geofence_radius": capsule.geofence_radius or 100,
+        "unlock_at": capsule.unlock_at,
+        "distance_meters": None,
         "likes_count": likes_count,
         "comments_count": comments_count,
         "is_liked": is_liked,

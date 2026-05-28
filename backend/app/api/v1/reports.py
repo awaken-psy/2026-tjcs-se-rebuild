@@ -1,9 +1,11 @@
 """Report API endpoints for capsule content policy violations."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+
+from app.rate_limit import limiter
 
 from app.api.deps.auth import get_current_user
 from app.database import get_db
@@ -26,7 +28,9 @@ router = APIRouter(prefix="/reports", tags=["reports"])
         422: {"description": "Invalid reason value"},
     },
 )
+@limiter.limit("10/minute")
 async def create_report(
+    request: Request,
     body: ReportCreate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

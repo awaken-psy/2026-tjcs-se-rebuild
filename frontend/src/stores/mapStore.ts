@@ -29,8 +29,8 @@ interface MapState {
 
 export const useMapStore = create<MapState>((set) => ({
   viewport: {
-    latitude: 31.2844,  // Default: Tongji University Jiading Campus
-    longitude: 121.2147,
+    latitude: 31.2805,
+    longitude: 121.5017,
     latitudeDelta: 0.01,
     longitudeDelta: 0.01,
   },

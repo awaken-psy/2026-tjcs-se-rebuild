@@ -2,7 +2,7 @@
 import threading
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import Numeric, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import AsyncSessionLocal
@@ -29,8 +29,8 @@ async def compute_heatmap() -> dict:
     async with AsyncSessionLocal() as db:
         stmt = (
             select(
-                func.round(func.ST_Y(Capsule.location), 3).label("grid_lat"),
-                func.round(func.ST_X(Capsule.location), 3).label("grid_lng"),
+                func.round(func.cast(func.ST_Y(Capsule.location), Numeric), 3).label("grid_lat"),
+                func.round(func.cast(func.ST_X(Capsule.location), Numeric), 3).label("grid_lng"),
                 func.count(Capsule.id).label("count"),
             )
             .where(

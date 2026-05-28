@@ -1,29 +1,29 @@
 import { View, StyleSheet, Alert, ScrollView } from 'react-native';
 import { Button, List, Text } from 'react-native-paper';
+import { useRouter } from 'expo-router';
 import { useAuth } from '../../src/hooks/useAuth';
 import { logout as apiLogout } from '../../src/api/auth';
 import { UserProfileCard } from '../../src/components/UserProfileCard';
 
 export default function SettingsScreen() {
   const { user, logout } = useAuth();
+  const router = useRouter();
 
   const handleLogout = async () => {
     Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
+      '退出登录',
+      '确定要退出登录吗？',
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: '取消', style: 'cancel' },
         {
-          text: 'Logout',
+          text: '退出',
           style: 'destructive',
           onPress: async () => {
             try {
               await apiLogout();
-            } catch (e) {
-              // Ignore API logout errors - local state cleanup is what matters
-            }
-            // Clear local auth state - _layout.tsx will handle redirect to login
+            } catch {}
             await logout();
+            router.replace('/(auth)/login');
           },
         },
       ]

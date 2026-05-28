@@ -3,13 +3,14 @@ import { View, StyleSheet, ActivityIndicator, Platform, Text, NativeSyntheticEve
 import Constants from 'expo-constants';
 import BottomSheet from '@gorhom/bottom-sheet';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useRouter } from 'expo-router';
 
 import { useMapStore } from '../../src/stores/mapStore';
 import { useAuthStore } from '../../src/stores/authStore';
 import { getMapCapsules } from '../../src/api/map';
 import { FilterBar } from '../../src/components/FilterBar';
 import { CapsuleBottomSheet } from '../../src/components/CapsuleBottomSheet';
-import { MapPin } from '../../src/components/MapPin';
+import { MapPin, findNearestCapsule } from '../../src/components/MapPin';
 import { MapCapsule } from '../../src/types';
 
 // Platform-specific imports - only import react-native-amap3d on native platforms
@@ -35,9 +36,9 @@ interface CameraEvent {
   };
 }
 
-// Get API keys from config
-const gaodeAndroidKey = Constants.expoConfig?.extra?.gaodeAndroidKey || '';
-const gaodeIosKey = Constants.expoConfig?.extra?.gaodeIosKey || '';
+// Get API keys from env (runtime) or prebuild config (fallback)
+const gaodeAndroidKey = process.env.EXPO_PUBLIC_GAODE_ANDROID_KEY || Constants.expoConfig?.extra?.gaodeAndroidKey || '';
+const gaodeIosKey = process.env.EXPO_PUBLIC_GAODE_IOS_KEY || Constants.expoConfig?.extra?.gaodeIosKey || '';
 
 // Check if we have valid keys (not placeholder values) and not on web
 const hasValidKey =
@@ -56,6 +57,7 @@ if (hasValidKey && AMapSdk && AMapSdk.init) {
 }
 
 export default function MapScreen() {
+  const router = useRouter();
   const bottomSheetRef = useRef<any>(null);
   const mapViewRef = useRef<any>(null);
   const [isMapReady, setIsMapReady] = useState(false);
@@ -80,14 +82,6 @@ export default function MapScreen() {
     const ne_lat = viewport.latitude + latDelta / 2;
     const ne_lng = viewport.longitude + lngDelta / 2;
 
-    // Debug: Log bbox parameters
-    console.log('[MapScreen] fetchCapsules called:', {
-      viewport,
-      bbox: { sw_lat, sw_lng, ne_lat, ne_lng },
-      filters,
-      isAuthenticated,
-    });
-
     setLoading(true);
     try {
       const tags = filters.tags.length > 0 ? filters.tags.join(',') : undefined;
@@ -97,19 +91,6 @@ export default function MapScreen() {
         zoom: Math.round(15 - Math.log2(latDelta * 100)),
         tags,
         status: filters.status || undefined,
-      });
-
-      // Debug: Log API response
-      console.log('[MapScreen] API response:', {
-        capsulesCount: data.capsules.length,
-        total: data.total,
-        capsules: data.capsules.map((c: MapCapsule) => ({
-          id: c.id,
-          title: c.title,
-          lat: c.latitude,
-          lng: c.longitude,
-          status: c.status,
-        })),
       });
 
       setCapsules(data.capsules);
@@ -142,6 +123,17 @@ export default function MapScreen() {
       latitudeDelta: latitudeDelta,
       longitudeDelta: latitudeDelta * 1.5,
     });
+  };
+
+  const handleMapPress = (event: NativeSyntheticEvent<any>) => {
+    const { latitude, longitude } = event.nativeEvent;
+    if (!latitude) return;
+    const nearest = findNearestCapsule(capsules, latitude, longitude);
+    console.log('[MapScreen] Map pressed:', latitude, longitude, 'nearest:', nearest?.id, nearest?.title);
+    if (nearest) {
+      selectCapsule(nearest);
+      bottomSheetRef.current?.snapToIndex(0);
+    }
   };
 
   // Check if running in Expo Go or missing valid keys
@@ -196,6 +188,7 @@ export default function MapScreen() {
           zoom: 15,
         }}
         onLoad={() => setIsMapReady(true)}
+        onPress={handleMapPress}
         myLocationEnabled
         scaleControlsEnabled
         zoomControlsEnabled={false}
@@ -211,7 +204,12 @@ export default function MapScreen() {
       </MapView>
 
       {/* Bottom sheet for pin details (D-15) */}
-      <CapsuleBottomSheet bottomSheetRef={bottomSheetRef} />
+      <CapsuleBottomSheet
+        bottomSheetRef={bottomSheetRef}
+        onOpenCapsule={(capsuleId) => {
+          router.push({ pathname: '/capsule/[id]', params: { id: String(capsuleId) } });
+        }}
+      />
     </GestureHandlerRootView>
   );
 }

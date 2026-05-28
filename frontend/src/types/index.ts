@@ -24,6 +24,11 @@ export interface Capsule {
   visibility: 'private' | 'friends' | 'public';
   unlock_type: 'time' | 'location' | 'none';
   unlock_at: string | null;
+  creator_id?: number;
+  views_count?: number;
+  likes_count?: number;
+  unlocks_count?: number;
+  geofence_radius?: number;
   created_at: string;
   updated_at: string | null;
 }

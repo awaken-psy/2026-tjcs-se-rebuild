@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -58,6 +59,7 @@ export default function ProfileScreen() {
     // Listen to navigation events
     const unsubscribe = navigation.addListener('focus', () => {
       navLog('[Profile] Screen focused');
+      if (user) fetchCapsules();
     });
 
     const unsubscribeBlur = navigation.addListener('blur', () => {
@@ -435,8 +437,7 @@ export default function ProfileScreen() {
           capsules={capsules}
           sortBy={sortBy}
           onCapsulePress={(capsule) => {
-            console.log('Capsule pressed:', capsule.id);
-            // Navigate to capsule detail (Phase 7 scope)
+            router.push({ pathname: '/capsule/[id]', params: { id: String(capsule.id) } });
           }}
           onDetailPress={(capsuleId) => {
             navLog('[Profile] Navigate to capsule detail:', capsuleId);
@@ -454,7 +455,7 @@ export default function ProfileScreen() {
           <Button
             mode="contained"
             icon="shield"
-            onPress={() => Alert.alert('Info', 'Admin feature coming soon!')}
+            onPress={() => router.push('/(admin)')}
             style={styles.adminButton}
           >
             管理入口

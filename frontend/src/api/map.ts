@@ -24,7 +24,11 @@ export interface CapsuleSummary {
   unlock_type: string;
   visibility: string;
   created_at: string;
+  latitude: number;
+  longitude: number;
   distance_meters: number | null;
+  geofence_radius: number;
+  unlock_at: string | null;
   // Interaction data
   likes_count: number;
   comments_count: number;
@@ -60,4 +64,9 @@ export async function getCapsuleSummary(capsuleId: number): Promise<CapsuleSumma
     }
     throw error;
   }
+}
+
+export async function getPopularTags(): Promise<string[]> {
+  const response = await api.get<{ tags: string[] }>('/map/tags');
+  return response.data.tags;
 }

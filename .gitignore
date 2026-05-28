@@ -1,0 +1,102 @@
+# direnv
+.envrc
+
+# ========================
+# Backend
+# ========================
+
+# Environment
+.env
+backend/.env
+
+# uv
+uv.lock
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Database
+*.db
+*.sqlite3
+backend/timecapsule.db
+
+# Android build
+frontend/android/
+frontend/.gradle/
+
+# Logs
+backend/logs/
+*.log
+
+# Alembic cache
+backend/alembic/versions/__pycache__/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ========================
+# Frontend
+# ========================
+
+# Dependencies
+frontend/node_modules/
+
+# Expo
+frontend/.expo/
+frontend/dist/
+frontend/web-build/
+
+# Logs
+frontend/logs/
+
+# Screenshots
+frontend/screenshots/
+
+# Environment
+frontend/.env
+
+# ========================
+# Docker
+# ========================
+
+postgres_data/
+minio_data/
+
+# ========================
+# Docs
+# ========================
+
+# LaTeX build artifacts
+docs/*.aux
+docs/*.toc
+docs/*.out
+docs/*.log
+docs/*.fls
+docs/*.fdb_latexmk
+docs/*.synctex.gz
+docs/*.xdv
+docs/*.pdf
+docs/*.bbl
+docs/*.blg
+docs/*.bcf
+docs/*.run.xml
+
+# ========================
+# OS
+# ========================
+
+.DS_Store
+Thumbs.db

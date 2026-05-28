@@ -50,12 +50,25 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/timecapsule
       MINIO_ENDPOINT: minio:9000
+      MINIO_EXTERNAL_URL: http://localhost:9000
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin
       MINIO_BUCKET: timecapsule
       MINIO_SECURE: "false"
       DEBUG: "true"
       SECRET_KEY: dev-only-secret-key
+      SMS_PROVIDER: alibaba-pns
+      ALIBABA_SMS_ACCESS_KEY: LTAI5t5iHXUrnYF22vfUxCyK
+      ALIBABA_SMS_ACCESS_SECRET: Yxrndywlq6pcEQbzD5MjKrI0YNiLJg
+      ALIBABA_SMS_SIGN_NAME: 速通互联验证码
+      ALIBABA_SMS_TEMPLATE_CODE: "100001"
+      EMAIL_PROVIDER: smtp
+      SMTP_HOST: smtp.qq.com
+      SMTP_PORT: "587"
+      SMTP_USE_TLS: "true"
+      SMTP_USERNAME: 1036840137@qq.com
+      SMTP_PASSWORD: xrkblbsoxttsbbde
+      SMTP_FROM_EMAIL: 1036840137@qq.com
     depends_on:
       db:
         condition: service_healthy

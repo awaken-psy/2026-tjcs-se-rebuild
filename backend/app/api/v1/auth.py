@@ -1,8 +1,10 @@
 """Authentication endpoints for registration and login."""
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.rate_limit import limiter
 
 from app.database import get_db
 from app.models.user import User, UserRole
@@ -45,7 +47,9 @@ router = APIRouter(prefix="/auth", tags=["auth"])
         422: {"model": ErrorResponse, "description": "Weak password"},
     },
 )
+@limiter.limit("5/minute")
 async def register_email(
+    request: Request,
     body: UserCreateEmail,
     response: Response,
     db: AsyncSession = Depends(get_db),
@@ -122,7 +126,9 @@ async def register_email(
         409: {"model": ErrorResponse, "description": "Phone already registered"},
     },
 )
+@limiter.limit("5/minute")
 async def register_phone(
+    request: Request,
     body: UserCreatePhone,
     response: Response,
     db: AsyncSession = Depends(get_db),
@@ -200,7 +206,9 @@ async def register_phone(
         200: {"description": "SMS code sent"},
     },
 )
+@limiter.limit("3/minute")
 async def request_sms_code(
+    request: Request,
     body: SMSCodeRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
@@ -222,7 +230,9 @@ async def request_sms_code(
         200: {"description": "Email verification code sent"},
     },
 )
+@limiter.limit("3/minute")
 async def request_email_code(
+    request: Request,
     body: EmailCodeRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
@@ -244,7 +254,9 @@ async def request_email_code(
         403: {"model": ErrorResponse, "description": "Account deactivated or locked"},
     },
 )
+@limiter.limit("10/minute")
 async def login(
+    request: Request,
     body: UserLogin,
     response: Response,
     db: AsyncSession = Depends(get_db),
@@ -385,11 +397,16 @@ async def refresh_tokens(
     response: Response,
     db: AsyncSession = Depends(get_db),
     refresh_token: str | None = Cookie(None),
+    authorization: str | None = Header(None),
 ) -> dict:
     """
     Refresh access and refresh tokens.
     Per D-07: Token rotation - blacklist old refresh token on each refresh.
     """
+    # Support refresh token from Authorization header (mobile clients)
+    if not refresh_token and authorization and authorization.startswith("Bearer "):
+        refresh_token = authorization[7:]
+
     if not refresh_token:
         raise HTTPException(
             status_code=401,
@@ -507,7 +524,9 @@ async def logout(
         404: {"model": ErrorResponse, "description": "Account not found"},
     },
 )
+@limiter.limit("3/minute")
 async def password_reset_code(
+    request: Request,
     body: PasswordResetCodeRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
@@ -554,7 +573,9 @@ async def password_reset_code(
         422: {"model": ErrorResponse, "description": "Weak password"},
     },
 )
+@limiter.limit("5/minute")
 async def password_reset(
+    request: Request,
     body: PasswordResetRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:

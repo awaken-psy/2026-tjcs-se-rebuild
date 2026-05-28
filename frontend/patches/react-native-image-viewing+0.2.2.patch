@@ -1,0 +1,13 @@
+diff --git a/node_modules/react-native-image-viewing/dist/components/ImageItem/ImageItem.js b/node_modules/react-native-image-viewing/dist/components/ImageItem/ImageItem.js
+new file 100644
+--- /dev/null
++++ b/node_modules/react-native-image-viewing/dist/components/ImageItem/ImageItem.js
+@@ -0,0 +1,5 @@
++import { Platform } from 'react-native';
++
++const ImageItem = Platform.select({
++  ios: require('./ImageItem.ios').default,
++  android: require('./ImageItem.android').default,
++});
++
++export default ImageItem;

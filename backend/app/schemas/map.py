@@ -88,7 +88,11 @@ class MapCapsuleSummary(BaseModel):
     unlock_type: UnlockType
     visibility: str
     created_at: datetime
+    latitude: float = 0
+    longitude: float = 0
     distance_meters: float | None = None
+    geofence_radius: float = 100
+    unlock_at: datetime | None = None
     # Interaction data
     likes_count: int = 0
     comments_count: int = 0

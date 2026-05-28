@@ -1,9 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { MapCapsule } from '../types';
-import { wgs84ToGcj02 } from '../utils/coords';
+import { wgs84ToGcj02, gcj02ToWgs84 } from '../utils/coords';
 
-// Platform-specific imports - only import Marker on native platforms
 let Marker: any = null;
 
 if (Platform.OS !== 'web') {
@@ -17,17 +16,11 @@ interface MapPinProps {
 }
 
 export function MapPin({ capsule, onPress }: MapPinProps) {
-  // Return null on web platform
   if (Platform.OS === 'web' || !Marker) {
     return null;
   }
 
-  // Convert WGS84 (backend) to GCJ-02 (Gaode)
   const gcjCoords = wgs84ToGcj02(capsule.latitude, capsule.longitude);
-
-  // Pin color based on status (per UI-SPEC Phase 7)
-  // Primary (#2f95dc) for unlocked, Secondary (gray) for locked
-  const color = capsule.status === 'unlocked' ? '#2f95dc' : '#9E9E9E';
 
   return (
     <Marker
@@ -35,26 +28,32 @@ export function MapPin({ capsule, onPress }: MapPinProps) {
         latitude: gcjCoords.lat,
         longitude: gcjCoords.lng,
       }}
+      title={capsule.title}
       onPress={() => onPress(capsule)}
-    >
-      <View style={[styles.marker, { backgroundColor: color }]}>
-        <Text style={styles.markerText} numberOfLines={1}>
-          {capsule.title.slice(0, 8)}
-        </Text>
-      </View>
-    </Marker>
+    />
   );
 }
 
-const styles = StyleSheet.create({
-  marker: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  markerText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-});
+// Find nearest capsule to a GCJ-02 lat/lng point (what the map returns)
+export function findNearestCapsule(
+  capsules: MapCapsule[],
+  lat: number,
+  lng: number,
+  maxDistanceKm: number = 2
+): MapCapsule | null {
+  let nearest: MapCapsule | null = null;
+  let minDist = Infinity;
+
+  for (const c of capsules) {
+    const gcj = wgs84ToGcj02(c.latitude, c.longitude);
+    const dLat = gcj.lat - lat;
+    const dLng = gcj.lng - lng;
+    const dist = Math.sqrt(dLat * dLat + dLng * dLng) * 111;
+    if (dist < minDist) {
+      minDist = dist;
+      nearest = c;
+    }
+  }
+
+  return minDist <= maxDistanceKm ? nearest : null;
+}

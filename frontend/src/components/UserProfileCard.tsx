@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Card, Avatar, useTheme } from 'react-native-paper';
+import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { getCapsuleStats, getTopLikedCapsules, CapsuleStats } from '../api/capsules';
 import api from '../api/client';
@@ -18,6 +19,7 @@ interface UserStats {
 
 export function UserProfileCard({ user }: UserProfileProps) {
   const theme = useTheme();
+  const router = useRouter();
   const [stats, setStats] = useState<UserStats | null>(null);
   const [topLikedCapsules, setTopLikedCapsules] = useState<CapsuleStats[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -112,7 +114,7 @@ export function UserProfileCard({ user }: UserProfileProps) {
                 <TouchableOpacity
                   key={capsule.capsule_id}
                   style={styles.topCapsuleItem}
-                  onPress={() => console.log('Navigate to capsule:', capsule.capsule_id)}
+                  onPress={() => router.push({ pathname: '/capsule/[id]', params: { id: String(capsule.capsule_id) } })}
                 >
                   <View style={styles.rankBadge}>
                     <Text style={styles.rankText}>{index + 1}</Text>

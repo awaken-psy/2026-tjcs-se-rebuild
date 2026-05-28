@@ -19,7 +19,6 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Upgrade schema: Add admin_logs table for audit trail."""
-    # Create the adminactiontype enum type
     adminactiontype_enum = sa.Enum(
         'report_dismiss',
         'report_confirm_capsule_delete',
@@ -27,11 +26,10 @@ def upgrade() -> None:
         'report_confirm_user_ban',
         'user_ban',
         'user_unban',
-        name='adminactiontype'
+        name='adminactiontype',
+        create_type=True,
     )
-    adminactiontype_enum.create(op.get_bind(), checkfirst=True)
 
-    # Create admin_logs table
     op.create_table(
         'admin_logs',
         sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),

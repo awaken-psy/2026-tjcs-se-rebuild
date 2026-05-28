@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import {
   getFriends,
@@ -24,6 +25,7 @@ import { SearchUserModal } from '../../src/components/SearchUserModal';
 type TabMode = 'friends' | 'requests';
 
 export default function FriendsScreen() {
+  const router = useRouter();
   const [mode, setMode] = useState<TabMode>('friends');
   const [friends, setFriends] = useState<FriendshipType[]>([]);
   const [requests, setRequests] = useState<FriendshipType[]>([]);
@@ -66,7 +68,7 @@ export default function FriendsScreen() {
       await loadData();
     } catch (error) {
       console.error('Failed to accept request:', error);
-      Alert.alert('Error', 'Failed to accept request. Please try again.');
+      Alert.alert('错误', '接受请求失败，请重试');
     } finally {
       setActionLoading(null);
     }
@@ -74,12 +76,12 @@ export default function FriendsScreen() {
 
   const handleReject = async (id: number) => {
     Alert.alert(
-      'Reject Friend Request',
-      'Are you sure you want to reject this request?',
+      '拒绝好友请求',
+      '确定要拒绝这个请求吗？',
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: '取消', style: 'cancel' },
         {
-          text: 'Reject',
+          text: '拒绝',
           style: 'destructive',
           onPress: async () => {
             setActionLoading(id);
@@ -88,7 +90,7 @@ export default function FriendsScreen() {
               await loadData();
             } catch (error) {
               console.error('Failed to reject request:', error);
-              Alert.alert('Error', 'Failed to reject request. Please try again.');
+              Alert.alert('错误', '拒绝请求失败，请重试');
             } finally {
               setActionLoading(null);
             }
@@ -99,14 +101,14 @@ export default function FriendsScreen() {
   };
 
   const handleRemove = async (friendship: FriendshipType) => {
-    const displayName = friendship.user_info?.display_name || 'this friend';
+    const displayName = friendship.user_info?.display_name || '该好友';
     Alert.alert(
-      'Remove Friend',
-      `Remove ${displayName} from friends?`,
+      '移除好友',
+      `确定要移除 ${displayName} 吗？`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: '取消', style: 'cancel' },
         {
-          text: 'Remove',
+          text: '移除',
           style: 'destructive',
           onPress: async () => {
             setActionLoading(friendship.id);
@@ -115,7 +117,7 @@ export default function FriendsScreen() {
               await loadData();
             } catch (error) {
               console.error('Failed to remove friend:', error);
-              Alert.alert('Error', 'Failed to remove friend. Please try again.');
+              Alert.alert('错误', '移除好友失败，请重试');
             } finally {
               setActionLoading(null);
             }
@@ -132,20 +134,32 @@ export default function FriendsScreen() {
           <MaterialIcons name="person" size={24} color="#999" />
         </View>
         <View style={styles.userInfo}>
-          <Text style={styles.name}>{item.user_info?.display_name || 'Unknown'}</Text>
+          <Text style={styles.name}>{item.user_info?.display_name || '未知用户'}</Text>
         </View>
       </View>
-      <TouchableOpacity
-        style={styles.removeBtn}
-        onPress={() => handleRemove(item)}
-        disabled={actionLoading === item.id}
-      >
-        {actionLoading === item.id ? (
-          <ActivityIndicator size="small" color="#E53935" />
-        ) : (
-          <Text style={styles.removeBtnText}>Remove</Text>
-        )}
-      </TouchableOpacity>
+      <View style={styles.actionBtns}>
+        <TouchableOpacity
+          style={styles.capsuleBtn}
+          onPress={() => router.push({
+            pathname: '/user-capsules/[userId]',
+            params: { userId: String(item.user_info?.id) },
+          })}
+        >
+          <MaterialIcons name="inventory-2" size={16} color="#2f95dc" />
+          <Text style={styles.capsuleBtnText}>胶囊</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.removeBtn}
+          onPress={() => handleRemove(item)}
+          disabled={actionLoading === item.id}
+        >
+          {actionLoading === item.id ? (
+            <ActivityIndicator size="small" color="#E53935" />
+          ) : (
+            <Text style={styles.removeBtnText}>移除</Text>
+          )}
+        </TouchableOpacity>
+      </View>
     </View>
   );
 
@@ -156,7 +170,7 @@ export default function FriendsScreen() {
           <MaterialIcons name="person" size={24} color="#999" />
         </View>
         <View style={styles.userInfo}>
-          <Text style={styles.name}>{item.user_info?.display_name || 'Unknown'}</Text>
+          <Text style={styles.name}>{item.user_info?.display_name || '未知用户'}</Text>
         </View>
       </View>
       <View style={styles.actionBtns}>
@@ -168,7 +182,7 @@ export default function FriendsScreen() {
           {actionLoading === item.id ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
-            <Text style={styles.acceptBtnText}>Accept</Text>
+            <Text style={styles.acceptBtnText}>接受</Text>
           )}
         </TouchableOpacity>
         <TouchableOpacity
@@ -176,7 +190,7 @@ export default function FriendsScreen() {
           onPress={() => handleReject(item.id)}
           disabled={actionLoading === item.id}
         >
-          <Text style={styles.rejectBtnText}>Reject</Text>
+          <Text style={styles.rejectBtnText}>拒绝</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -190,12 +204,12 @@ export default function FriendsScreen() {
         color="#ccc"
       />
       <Text style={styles.emptyTitle}>
-        {mode === 'friends' ? 'No friends yet' : 'No pending requests'}
+        {mode === 'friends' ? '暂无好友' : '暂无好友请求'}
       </Text>
       <Text style={styles.emptyText}>
         {mode === 'friends'
-          ? 'Search for users to add as friends'
-          : 'When someone sends you a friend request, it will appear here'}
+          ? '搜索用户添加为好友吧'
+          : '当有人向你发送好友请求时，会显示在这里'}
       </Text>
     </View>
   );
@@ -209,7 +223,7 @@ export default function FriendsScreen() {
           onPress={() => setMode('friends')}
         >
           <Text style={[styles.segmentText, mode === 'friends' && styles.segmentTextActive]}>
-            Friends
+            好友
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -217,7 +231,7 @@ export default function FriendsScreen() {
           onPress={() => setMode('requests')}
         >
           <Text style={[styles.segmentText, mode === 'requests' && styles.segmentTextActive]}>
-            Requests {requests.length > 0 && `(${requests.length})`}
+            请求 {requests.length > 0 && `(${requests.length})`}
           </Text>
         </TouchableOpacity>
       </View>
@@ -228,7 +242,7 @@ export default function FriendsScreen() {
         onPress={() => setSearchModalVisible(true)}
       >
         <MaterialIcons name="person-add" size={20} color="#2f95dc" />
-        <Text style={styles.searchButtonText}>Add Friend</Text>
+        <Text style={styles.searchButtonText}>添加好友</Text>
       </TouchableOpacity>
 
       {/* List */}
@@ -371,14 +385,26 @@ const styles = StyleSheet.create({
   },
   removeBtn: {
     backgroundColor: '#f5f5f5',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 8,
-    minWidth: 70,
     alignItems: 'center',
   },
   removeBtnText: {
     color: '#E53935',
+    fontWeight: '600',
+  },
+  capsuleBtn: {
+    flexDirection: 'row',
+    backgroundColor: '#EBF5FF',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+    gap: 4,
+  },
+  capsuleBtnText: {
+    color: '#2f95dc',
     fontWeight: '600',
   },
   empty: {

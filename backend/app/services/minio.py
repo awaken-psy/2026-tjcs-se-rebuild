@@ -43,26 +43,30 @@ class MinioService:
             access_key=settings.MINIO_ACCESS_KEY,
             secret_key=settings.MINIO_SECRET_KEY,
             secure=settings.MINIO_SECURE,
+            region="us-east-1",
         )
+        # Separate client for generating presigned URLs with external hostname
+        external = settings.MINIO_EXTERNAL_URL
+        if external:
+            from urllib.parse import urlparse
+            parsed = urlparse(external)
+            presign_endpoint = parsed.netloc
+            self._presign_client = Minio(
+                endpoint=presign_endpoint,
+                access_key=settings.MINIO_ACCESS_KEY,
+                secret_key=settings.MINIO_SECRET_KEY,
+                secure=parsed.scheme == "https",
+                region="us-east-1",
+            )
+        else:
+            self._presign_client = self._client
         self._bucket = settings.MINIO_BUCKET
 
     async def presigned_put_url(
         self, object_name: str, expires: timedelta = timedelta(minutes=10)
     ) -> str:
-        """Generate presigned PUT URL for client-side upload.
-
-        Per D-01, D-03: Generate presigned PUT URL for client upload.
-        10-minute expiry gives sufficient upload time (per RESEARCH.md pitfall 2).
-
-        Args:
-            object_name: The object key to upload to.
-            expires: URL expiration time, default 10 minutes.
-
-        Returns:
-            Presigned PUT URL string.
-        """
         return await run_in_threadpool(
-            self._client.presigned_put_object,
+            self._presign_client.presigned_put_object,
             self._bucket,
             object_name,
             expires,
@@ -71,20 +75,8 @@ class MinioService:
     async def presigned_get_url(
         self, object_name: str, expires: timedelta = timedelta(minutes=5)
     ) -> str:
-        """Generate presigned GET URL for image access.
-
-        Per D-08, D-09: Generate presigned GET URL for image access.
-        5-minute expiry per CONTEXT.md.
-
-        Args:
-            object_name: The object key to access.
-            expires: URL expiration time, default 5 minutes.
-
-        Returns:
-            Presigned GET URL string.
-        """
         return await run_in_threadpool(
-            self._client.presigned_get_object,
+            self._presign_client.presigned_get_object,
             self._bucket,
             object_name,
             expires,

@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { useMapStore } from '../stores/mapStore';
-
-// Common tags for campus capsules (can be extended)
-const COMMON_TAGS = ['graduation', 'memory', 'campus', 'friendship', 'love', 'study'];
+import { getPopularTags } from '../api/map';
 
 export function FilterBar() {
   const { filters, setFilters } = useMapStore();
+  const [tags, setTags] = useState<string[]>([]);
+
+  useEffect(() => {
+    getPopularTags().then(setTags).catch(() => {});
+  }, []);
 
   const toggleTag = (tag: string) => {
     const currentTags = filters.tags;
@@ -20,20 +23,24 @@ export function FilterBar() {
 
   return (
     <View style={styles.container}>
-      <Text variant="labelMedium" style={styles.label}>Tags</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tagsScroll}>
-        {COMMON_TAGS.map(tag => (
-          <Chip
-            key={tag}
-            selected={filters.tags.includes(tag)}
-            onPress={() => toggleTag(tag)}
-            style={styles.chip}
-            mode="outlined"
-          >
-            {tag}
-          </Chip>
-        ))}
-      </ScrollView>
+      {tags.length > 0 && (
+        <>
+          <Text variant="labelMedium" style={styles.label}>Tags</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tagsScroll}>
+            {tags.map(tag => (
+              <Chip
+                key={tag}
+                selected={filters.tags.includes(tag)}
+                onPress={() => toggleTag(tag)}
+                style={styles.chip}
+                mode="outlined"
+              >
+                {tag}
+              </Chip>
+            ))}
+          </ScrollView>
+        </>
+      )}
 
       <SegmentedButtons
         value={filters.status || 'all'}
